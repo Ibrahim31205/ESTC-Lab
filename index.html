@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESTC Virtual Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE a game's level-select: dark arena, neon wires, still exact where it measures
+   IDEA each experiment is a level with its own neon colour
+   PICTURE a live oscilloscope glowing on a dark grid; a breadboard you actually wire
+   COLOUR near-black arena; cyan (low-pass), magenta (high-pass), lime (band-pass); yellow highlights
+   TYPE Chakra Petch for headings, Geist for text, Geist Mono for readouts
+   LAYOUT glowing band per page, then neon-edged tiles; stacks on phones */
+:root{color-scheme:dark;--bg:#080a14;--pan:#10132a;--ink:#e9ecff;--mute:#98a0c8;--line:#262b52;--blue:#00e5ff;--pink:#ff2bd6;--teal:#39ff14;--sun:#ffe600;--orng:#ff9e1f;--ex:#00e5ff;--acc:#ff2bd6;--acc2:#ffe600;--ok:#39ff88;--bad:#ff4d6d;--y:#ffd400;--c:#35d0ff;--scr:#05080a;--dark:#080a14}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) radial-gradient(circle at 20% -10%,color-mix(in srgb,var(--ex) 14%,transparent),transparent 45%) no-repeat;color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Chakra Petch',Geist,system-ui,sans-serif;line-height:1.1;letter-spacing:0;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+p{margin:0 0 .8em;max-width:70ch}
+a{color:var(--acc2)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.pan{background:color-mix(in srgb,var(--ex) 4%,var(--pan));border:1px solid color-mix(in srgb,var(--ex) 40%,var(--line));box-shadow:0 0 18px color-mix(in srgb,var(--ex) 12%,transparent);border-radius:16px;padding:18px}
+.tile{border-radius:18px;padding:22px;--tc:var(--sun);background:color-mix(in srgb,var(--tc) 7%,var(--pan));border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);box-shadow:0 0 22px color-mix(in srgb,var(--tc) 14%,transparent)}.tile h2,.tile h3{color:var(--tc)}.ty{--tc:var(--sun)}.tp{--tc:var(--pink)}.tt{--tc:var(--teal)}.tb{--tc:var(--blue)}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--pan);cursor:pointer}
+button:hover{border-color:var(--ex);box-shadow:0 0 10px color-mix(in srgb,var(--ex) 45%,transparent)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--ex);border-color:var(--ex);color:var(--dark);font-weight:700;box-shadow:0 0 14px color-mix(in srgb,var(--ex) 50%,transparent)}
+button.on{background:var(--ex);color:var(--dark);border-color:var(--ex);font-weight:600}
+select,input[type=number]{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--pan)}
+input[type=range]{width:100%;accent-color:var(--ex);height:28px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{border-left:0;background:color-mix(in srgb,var(--sun) 9%,var(--pan));border:1px solid color-mix(in srgb,var(--sun) 50%,transparent);border-radius:10px;padding:12px 14px;margin:12px 0}
+.small{font-size:14px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#04050b;color:#eceef0;padding:12px 0;border-bottom:6px solid;border-image:linear-gradient(90deg,var(--blue) 0 25%,var(--pink) 25% 50%,var(--teal) 50% 75%,var(--sun) 75%) 1}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.brand{font-weight:700;font-size:20px;letter-spacing:-.01em;color:#fff;text-decoration:none}
+.brand span{color:var(--sun)}
+nav.main{display:flex;flex-wrap:wrap;gap:4px}
+nav.main a{color:#d6d8db;text-decoration:none;padding:10px 12px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
+nav.main a.cur{background:var(--ex);color:var(--dark);font-weight:600;box-shadow:0 0 14px color-mix(in srgb,var(--ex) 55%,transparent)}
+.kitsw{display:flex;gap:6px;align-items:center;font-size:14px;color:#b9bdc2}
+.kitsw button{background:#1f2225;border-color:#3a3e43;color:#eceef0;min-height:40px;padding:0 12px}
+.kitsw button.on{background:var(--sun);border-color:var(--sun);color:#14162b;font-weight:600}
+</style>
+<header class="top">
+ <div class="wrap">
+  <a class="brand" href="#start">ESTC <span>Virtual Lab</span></a>
+  <nav class="main" id="nav">
+   <a href="#start">Start here</a><a href="#lpf">Low-pass</a><a href="#hpf">High-pass</a><a href="#bpf">Band-pass</a>
+  </nav>
+  <div class="kitsw" role="group" aria-label="Your kit">Your kit
+   <button id="kit-adalm" data-kit="adalm">ADALM1000</button><button id="kit-scopex" data-kit="scopex">ScopeX</button>
+  </div>
+ </div>
+</header>
+
+<main id="app"></main>
+
+<style>
+footer{padding:28px 0 40px;color:var(--mute);font-size:14px}
+</style>
+<footer><div class="wrap">ESTC (Electronic Systems Thinking and Circuits) virtual lab, based on Lab Manual Experiment 1 (IIT Madras BS Electronic Systems). The simulator uses ideal parts, so your real readings will differ slightly. Always follow your lab instructor.</div></footer>
+
+<style>
+/* page sections */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:center;padding:36px 0}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.scope{background:#151830;border:1px solid color-mix(in srgb,var(--ex) 50%,transparent);border-radius:14px;padding:12px;box-shadow:0 0 30px color-mix(in srgb,var(--ex) 22%,transparent)}
+.scope canvas{display:block;width:100%;height:300px;border-radius:8px;background:var(--scr)}
+.scope .lbl{display:flex;flex-wrap:wrap;gap:6px 16px;color:#cfd3d8;font-size:14px;padding:8px 4px 0}
+.dotk{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.sec{padding:28px 0}
+.heroband,.exband{background:linear-gradient(transparent 0 0),repeating-linear-gradient(0deg,color-mix(in srgb,var(--ex) 10%,transparent) 0 1px,transparent 1px 40px),repeating-linear-gradient(90deg,color-mix(in srgb,var(--ex) 10%,transparent) 0 1px,transparent 1px 40px),linear-gradient(160deg,color-mix(in srgb,var(--ex) 22%,#080a14),#080a14 70%);color:var(--ink);border-bottom:1px solid color-mix(in srgb,var(--ex) 40%,transparent)}.heroband .small{color:var(--mute)}.heroband h1,.exband h1{text-shadow:0 0 18px color-mix(in srgb,var(--ex) 70%,transparent)}.heroband h1 span,.exband h1{color:var(--ex)}.heroband button.pri{background:var(--sun);border-color:var(--sun);color:#14162b}
+.heroband .hero{padding:44px 0}
+.exband{padding:30px 0 18px}.exband h1{margin-bottom:.3em}.exband .kick{font-weight:600;color:var(--mute);margin:0 0 4px}
+.exband .steps button{background:rgba(255,255,255,.06);border-color:color-mix(in srgb,var(--ex) 35%,transparent);color:var(--ink)}.exband .steps button.on{background:var(--ex);color:var(--dark)}
+.excard{display:block;text-decoration:none;color:var(--ink);background:color-mix(in srgb,var(--ex) 6%,var(--pan));border:2px solid var(--ex);border-radius:18px;padding:20px;box-shadow:0 0 22px color-mix(in srgb,var(--ex) 30%,transparent)}.excard h3{color:var(--ex)}.excard .small{color:var(--mute)}.excard:hover{transform:translateY(-2px);box-shadow:0 0 34px color-mix(in srgb,var(--ex) 55%,transparent)}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 22px}
+.steps button{border-radius:999px}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;margin-top:16px}
+@media(max-width:900px){.bench{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:grid;gap:12px}
+.ctl label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.ctl .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctl .val{color:var(--ink);font-family:"Geist Mono",monospace;font-size:15px}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;margin-top:12px}
+.read div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.read b{display:block;font-family:"Geist Mono",monospace;font-size:18px;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.bbwrap{overflow-x:auto;background:#0d1024;border:1px solid var(--line);border-radius:12px;padding:8px}
+.bbwrap svg{display:block;min-width:680px;width:100%;height:auto}
+.hole{fill:#3a3a36;cursor:pointer}
+.hole.hl{fill:var(--acc)}
+.hole.pend{fill:#ff4f00;stroke:#111;stroke-width:2}
+.pin{cursor:pointer}
+.pin.pend rect{stroke:#ff4f00;stroke-width:4}
+.item{pointer-events:none}#bb.rm .item{pointer-events:auto;cursor:pointer}#bb.rm .item:hover{opacity:.6}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.msg{min-height:1.6em;font-size:15px;margin:8px 0}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.verdict{border-radius:10px;padding:12px 14px;margin-top:10px;background:var(--bg)}
+.verdict ul{margin:6px 0 0;padding-left:20px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Geist,system-ui,sans-serif}
+.part{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.partcard{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center}
+@media(max-width:480px){.partcard{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-.02em;font-family:"Geist Mono",monospace;white-space:nowrap}
+.q{margin:0 0 18px}
+.q button{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 14px;height:auto}
+.q button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--pan))}
+.q button.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--pan))}
+.knob{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.knob i{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6a6e73,#1d1f22);position:relative;display:block}
+.knob i::after{content:"";position:absolute;left:15px;top:3px;width:4px;height:12px;background:#fff;border-radius:2px;transform-origin:2px 14px;transform:rotate(var(--r,0deg))}
+ol.proc li{margin-bottom:8px}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+</style>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtR=v=>v>=1e6?+(v/1e6).toFixed(2)+' MΩ':v>=1e3?+(v/1e3).toFixed(2)+' kΩ':Math.round(v)+' Ω';
+const fmtC=v=>v>=1e-6?+(v*1e6).toFixed(2)+' µF':v>=1e-9?+(v*1e9).toFixed(2)+' nF':Math.round(v*1e12)+' pF';
+const fmtF=f=>f>=1000?+(f/1000).toFixed(f>=1e4?1:2)+' kHz':+f.toFixed(f<10?1:0)+' Hz';
+const fmtV=v=>(Math.abs(v)<0.005?0:v).toFixed(2)+' V';
+const capCode=c=>{let pf=Math.round(c*1e12);if(pf<100)return String(pf);let e=0;while(pf>=100){pf/=10;e++}return Math.round(pf)+''+e};
+const BANDC=['#111','#7a4a21','#d22','#f07b12','#f2d01c','#1a9a3a','#2457d6','#7e3cc4','#888','#f5f5f5'];
+const BANDN=['black','brown','red','orange','yellow','green','blue','violet','grey','white'];
+const bands=v=>{let e=Math.floor(Math.log10(v))-1,d=Math.round(v/10**e);if(d>=100){d=Math.round(d/10);e++}return[Math.floor(d/10),d%10,e]};
+const RVALS=[100,150,220,330,470,680,1e3,1.5e3,2.2e3,3.3e3,4.7e3,6.8e3,1e4,1.5e4,2.2e4,3.3e4,4.7e4,6.8e4,1e5,1.5e5,2.2e5,4.7e5,1e6];
+/* ===== YOUR KIT: edit these lists to match the parts you have =====
+   value: in ohms or farads. note: shown under the part. */
+const MY_R=[{v:1000,note:'1 kΩ resistor (your kit has two)'}];
+const MY_C=[{v:1e-7,note:'0.1 µF ceramic capacitor (code 104)'}];
+/* ==================================================================== */
+const CVALS=[1e-9,2.2e-9,4.7e-9,1e-8,2.2e-8,4.7e-8,1e-7,2.2e-7,4.7e-7,1e-6,2.2e-6,4.7e-6,1e-5];
+const fcOf=(R,C)=>1/(2*Math.PI*R*C);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- complex + solver ---------- */
+const cadd=(a,b)=>[a[0]+b[0],a[1]+b[1]],csub=(a,b)=>[a[0]-b[0],a[1]-b[1]],cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+const cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1]||1e-300;return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]};
+const cabs=a=>Math.hypot(a[0],a[1]),carg=a=>Math.atan2(a[1],a[0]);
+function solve(net,f,srcV,refV){
+ const w=2*Math.PI*f,fixed=new Map([[net.gnd,[0,0]]]);
+ fixed.set(net.src,[srcV,0]);if(net.ref&&!fixed.has(net.ref))fixed.set(net.ref,[refV,0]);
+ const nodes=new Set();net.br.forEach(b=>{nodes.add(b.a);nodes.add(b.b)});net.meas.forEach(m=>nodes.add(m));
+ const unk=[...nodes].filter(n=>!fixed.has(n)),idx=new Map(unk.map((n,i)=>[n,i])),N=unk.length;
+ const A=unk.map(()=>unk.map(()=>[0,0])),B=unk.map(()=>[0,0]);
+ const st=(a,b,y)=>{const ia=idx.get(a),ib=idx.get(b);
+  if(ia!==undefined){A[ia][ia]=cadd(A[ia][ia],y);if(ib!==undefined)A[ia][ib]=csub(A[ia][ib],y);else B[ia]=cadd(B[ia],cmul(y,fixed.get(b)))}
+  if(ib!==undefined){A[ib][ib]=cadd(A[ib][ib],y);if(ia!==undefined)A[ib][ia]=csub(A[ib][ia],y);else B[ib]=cadd(B[ib],cmul(y,fixed.get(a)))}};
+ net.br.forEach(b=>{if(b.a!==b.b)st(b.a,b.b,b.t==='R'?[1/b.v,0]:[0,w*b.v])});
+ unk.forEach(n=>st(n,net.gnd,[1e-12,0]));
+ net.meas.forEach(m=>{if(idx.has(m))st(m,net.gnd,[1e-6,0])});
+ for(let i=0;i<N;i++){let p=i;for(let r=i+1;r<N;r++)if(cabs(A[r][i])>cabs(A[p][i]))p=r;
+  [A[i],A[p]]=[A[p],A[i]];[B[i],B[p]]=[B[p],B[i]];const piv=A[i][i];if(cabs(piv)<1e-300)continue;
+  for(let r=i+1;r<N;r++){const k=cdiv(A[r][i],piv);if(!k[0]&&!k[1])continue;for(let c=i;c<N;c++)A[r][c]=csub(A[r][c],cmul(k,A[i][c]));B[r]=csub(B[r],cmul(k,B[i]))}}
+ const x=new Array(N);for(let i=N-1;i>=0;i--){let s=B[i];for(let c=i+1;c<N;c++)s=csub(s,cmul(A[i][c],x[c]));x[i]=cabs(A[i][i])<1e-300?[0,0]:cdiv(s,A[i][i])}
+ return n=>fixed.has(n)?fixed.get(n):idx.has(n)?x[idx.get(n)]:[0,0];
+}
+
+/* ---------- kits ---------- */
+const KITS={
+ adalm:{name:'ADALM1000',sw:'Pixelpulse2',src:'CHA',meas:['CHB'],ref:'V25',show:['CHA','CHB'],
+  pins:[['CHA','CH A','generator out (white wire)'],['CHB','CH B','measure in (grey wire)'],['GND','GND','ground (black wire)'],['V25','2.5 V','fixed 2.5 V reference']],
+  offMin:0,offMax:5,clip:[0,5]},
+ scopex:{name:'BumbleBee ScopeX',sw:'ScopeX app',src:'SIG',meas:['CH1','CH2'],ref:null,show:['CH1','CH2'],
+  pins:[['SIG','SIG','signal generator out'],['CH1','CH1','scope channel 1'],['CH2','CH2','scope channel 2'],['GND','GND','ground']],
+  offMin:-2.5,offMax:2.5,clip:null}
+};
+const PINMAP={CHA:'SIG',SIG:'CHA',CHB:'CH1',CH1:'CHB',GND:'GND'};
+
+/* ---------- experiments ---------- */
+const EXP={
+ lpf:{name:'Low-pass filter',slots:['R1','R2','C1'],parts:{R1:1000,R2:1000,C1:1e-7},rows:[100,500,800,1000,2000,3000],type:'Low-pass',
+  ideal:(f,p)=>{const x=f/fcOf(p.R1+p.R2,p.C1);return[1/Math.hypot(1,x),-Math.atan(x)]}},
+ hpf:{name:'High-pass filter',slots:['C1','R1','R2'],parts:{R1:1000,R2:1000,C1:1e-7},rows:[100,500,800,1000,2000,3000],type:'High-pass',
+  ideal:(f,p)=>{const x=f/fcOf(p.R1+p.R2,p.C1);return[x/Math.hypot(1,x),Math.PI/2-Math.atan(x)]}},
+ bpf:{name:'Band-pass filter',slots:['R1','C1','R2','C2'],parts:{R1:1000,C1:1e-7,R2:10000,C2:1e-9},rows:[100,500,1600,5000,16000,50000],type:'Band-pass',
+  ideal:(f,p)=>{const a=f/fcOf(p.R1,p.C1),b=f/fcOf(p.R2,p.C2);return[a/Math.hypot(1,a)/Math.hypot(1,b),Math.PI/2-Math.atan(a)-Math.atan(b)]}}
+};
+function refLayout(k,kit){
+ const K=KITS[kit],S='p:'+K.src,M='p:'+K.meas[0],L=[];
+ const W=(a,b)=>L.push({t:'W',a,b}),P=(t,slot,a,b)=>L.push({t,slot,a,b});
+ W('p:GND','r:T-:2');W(S,'m:5:a');
+ if(kit==='scopex')W('p:CH2','m:5:b');
+ if(k==='lpf'){P('R','R1','m:5:c','m:9:c');P('R','R2','m:9:d','m:13:d');P('C','C1','m:13:c','r:T-:14');W(M,'m:13:a')}
+ else if(k==='hpf'){P('C','C1','m:5:c','m:9:c');P('R','R1','m:9:d','m:13:d');
+  if(kit==='adalm'){P('R','R2','m:13:c','m:17:c');W('p:V25','m:17:a')}else P('R','R2','m:13:c','r:T-:14');W(M,'m:9:a')}
+ else{P('C','C1','m:5:c','m:9:c');
+  if(kit==='adalm'){P('R','R1','m:9:d','m:13:d');W('p:V25','m:13:a')}else P('R','R1','m:9:d','r:T-:9');
+  if(k==='hpf')W(M,'m:9:a');
+  else{P('R','R2','m:9:e','m:17:e');P('C','C2','m:17:d','r:T-:14');W(M,'m:17:a')}}
+ return L;
+}
+
+/* ---------- state ---------- */
+const S=store.get('estc-lab-v4',{kit:'adalm',step:{},ex:{},quiz:{}});
+S.kit=S.kit in KITS?S.kit:'adalm';
+function ex(k){if(!S.ex[k]){S.ex[k]={parts:{...EXP[k].parts},items:[],rows:EXP[k].rows.map(f=>({f})),gen:{wave:'sine',f:1000,amp:2.5,off:KITS[S.kit].offMin===0?2.5:2.5,on:S.kit==='adalm',},sc:{fs:10000,trig:false,run:true},hist:[]}}return S.ex[k]}
+const save=()=>store.set('estc-lab-v4',S);
+
+/* ---------- breadboard geometry ---------- */
+const P=20,X0=170,COLS=30,ROWY={a:96,b:116,c:136,d:156,e:176,f:216,g:236,h:256,i:276,j:296},RAILY={'T+':36,'T-':56,'B-':336,'B+':356};
+const cx=c=>X0+20+(c-1)*P;
+const pinY=i=>90+i*60;
+function holeXY(id){const s=id.split(':');
+ if(s[0]==='m')return[cx(+s[1]),ROWY[s[2]]];
+ if(s[0]==='r')return[cx(+s[2]),RAILY[s[1]]];
+ const i=KITS[S.kit].pins.findIndex(p=>p[0]===s[1]);return[150,pinY(Math.max(0,i))]}
+function baseNode(id){const s=id.split(':');
+ if(s[0]==='m')return'N'+s[1]+('abcde'.includes(s[2])?'t':'b');
+ if(s[0]==='r')return'R'+s[1]+(+s[2]<=15?'L':'R');
+ return'P:'+s[1]}
+
+function buildNet(k){
+ const e=ex(k),K=KITS[S.kit],par=new Map();
+ const find=n=>{while(par.has(n)&&par.get(n)!==n)n=par.get(n);return n};
+ const uni=(a,b)=>{a=find(a);b=find(b);if(a!==b)par.set(a,b)};
+ e.items.forEach(i=>{if(i.t==='W')uni(baseNode(i.a),baseNode(i.b))});
+ const br=e.items.filter(i=>i.t!=='W').map(i=>({a:find(baseNode(i.a)),b:find(baseNode(i.b)),t:i.t,v:e.parts[i.slot],slot:i.slot}));
+ const net={br,src:find('P:'+K.src),gnd:find('P:GND'),ref:K.ref?find('P:'+K.ref):null,meas:K.meas.map(m=>find('P:'+m)),find};
+ const touched=new Set();br.forEach(b=>{touched.add(b.a);touched.add(b.b)});
+ const iss=[];
+ EXP[k].slots.forEach(s=>{if(!e.items.some(i=>i.slot===s))iss.push(`${s} is not on the breadboard yet.`)});
+ br.forEach(b=>{if(b.a===b.b)iss.push(`Both legs of ${b.slot} sit in connected holes, so it is shorted out and does nothing. Move one leg to a different strip.`)});
+ if(net.src===net.gnd)iss.push('The generator output is wired straight to ground. That is a short circuit.');
+ if(net.ref&&(net.ref===net.gnd||net.ref===net.src))iss.push('The 2.5 V pin is shorted to another pin.');
+ if(!touched.has(net.src))iss.push(`The generator (${K.src==='CHA'?'CH A':'SIG'}) is not connected to the circuit.`);
+ const ret=touched.has(net.gnd)||(net.ref&&touched.has(net.ref));
+ net.noGround=!ret;if(!ret)iss.push('Kit ground is not connected to the breadboard ground. The manual warns this gives a badly distorted reading.');
+ net.float=net.meas.map(m=>!touched.has(m)&&m!==net.src);
+ if(net.float[0])iss.push(`The measuring channel (${K.meas[0]==='CHB'?'CH B':'CH1'}) is not connected to the filter output.`);
+ if(net.meas[0]===net.gnd)iss.push('The measuring channel is wired to ground, so it will read 0 V.');
+ net.iss=iss;net.short=net.src===net.gnd;
+ return net;
+}
+function gainAt(net,f){if(net.short)return[0,0];const v=solve(net,f,1,0);return v(net.meas[0])}
+function classify(net){
+ const fs=[];for(let i=0;i<=80;i++)fs.push(10*10**(i/20));
+ const g=fs.map(f=>cabs(gainAt(net,f))),mx=Math.max(...g);
+ if(mx<0.02)return{kind:'none',fs,g};
+ const th=mx/Math.SQRT2,cross=[];for(let i=1;i<g.length;i++)if((g[i-1]-th)*(g[i]-th)<0){const t=(th-g[i-1])/(g[i]-g[i-1]);cross.push(fs[i-1]*(fs[i]/fs[i-1])**t)}
+ const lo=g[0]>=th,hi=g[g.length-1]>=th;
+ const kind=lo&&hi?'all':lo?'Low-pass':hi?'High-pass':'Band-pass';
+ return{kind,cross,mx,fs,g};
+}
+
+/* ---------- waveforms ---------- */
+const NH=49;
+function coef(wave,k){if(wave==='sine')return k===1?1:0;if(k%2===0)return 0;
+ if(wave==='square')return 4/(Math.PI*k);return 8/(Math.PI*Math.PI*k*k)*(((k-1)/2)%2?-1:1)}
+function shape(wave,x){const s=Math.sin(x);if(wave==='sine')return s;if(wave==='square')return s>=0?1:-1;return 2/Math.PI*Math.asin(Math.max(-1,Math.min(1,s)))}
+function makeSignals(k){
+ const e=ex(k),K=KITS[S.kit],g=e.gen,net=buildNet(k),on=g.on;
+ const A=on?g.amp:0,off=on?g.off:0,w=2*Math.PI*g.f;
+ const inp=t=>off+A*shape(g.wave,w*t);
+ const dcv=net.short?null:solve(net,0,off,2.5);
+ const H=[];if(!net.short)for(let h=1;h<=(g.wave==='sine'?1:NH);h+=1){const c=coef(g.wave,h);if(!c)continue;const v=solve(net,g.f*h,1,0);H.push([h,c*(h>1?Math.sin(Math.PI*h/(NH+1))/(Math.PI*h/(NH+1)):1),v])}
+ const chan=name=>{
+  if(name===K.src)return inp;
+  const node=net.find('P:'+name),mi=K.meas.indexOf(name);
+  if(node===net.src)return inp;
+  if(net.short)return()=>0;
+  if(net.float[mi])return()=>0.04*(Math.random()-.5);
+  if(net.noGround)return t=>1.4+1.2*Math.sin(2*Math.PI*50*t)+0.25*inp(t)+0.35*(Math.random()-.5);
+  const dc=dcv(node)[0],terms=H.map(([h,c,v])=>{const z=v(node);return[h,c*cabs(z),carg(z)]});
+  return t=>{let s=dc;for(const[h,m,p]of terms)s+=A*m*Math.sin(h*w*t+p);return s};
+ };
+ const clip=K.clip,wrap=fn=>clip?t=>Math.max(clip[0],Math.min(clip[1],fn(t))):fn;
+ const out={};K.show.forEach(n=>out[n]=wrap(chan(n)));
+ return{net,out,raw:chan,inp,g};
+}
+function measure(sig,name,f){let mn=1e9,mx=-1e9;const T=1/f;for(let i=0;i<500;i++){const v=sig.out[name](i/500*T*2);if(v<mn)mn=v;if(v>mx)mx=v}return{mn,mx,pp:mx-mn}}
+
+/* ---------- scope drawing ---------- */
+function drawScope(cv,tr,o){
+ const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0b1311';c.fillRect(0,0,W,H);
+ c.strokeStyle='rgba(120,180,160,.16)';c.lineWidth=1;
+ for(let i=1;i<10;i++){c.beginPath();c.moveTo(i*W/10,0);c.lineTo(i*W/10,H);c.stroke()}
+ for(let i=1;i<8;i++){c.beginPath();c.moveTo(0,i*H/8);c.lineTo(W,i*H/8);c.stroke()}
+ const y=v=>H-(v-o.vmin)/(o.vmax-o.vmin)*H;
+ c.strokeStyle='rgba(200,230,220,.35)';c.setLineDash([4,4]);c.beginPath();c.moveTo(0,y(0));c.lineTo(W,y(0));c.stroke();c.setLineDash([]);
+ c.fillStyle='rgba(220,235,230,.75)';c.font='12px Geist Mono, monospace';
+ for(let i=0;i<=8;i+=2){const v=o.vmin+(o.vmax-o.vmin)*i/8;c.fillText(+v.toFixed(1)+' V',4,H-i*H/8-(i===8?-12:4))}
+ c.fillText(o.tlabel,W-c.measureText(o.tlabel).width-6,H-6);
+ tr.forEach(t=>{c.strokeStyle=t.col;c.fillStyle=t.col;c.lineWidth=2;c.beginPath();
+  const n=o.fs?Math.max(2,Math.min(1500,Math.floor(o.fs*o.win))):700;
+  for(let i=0;i<=n;i++){const tt=i/n*o.win,v=t.fn(tt+o.ph),px=i/n*W,py=y(v);i?c.lineTo(px,py):c.moveTo(px,py)}c.stroke();
+  if(o.fs&&n<120)for(let i=0;i<=n;i++){const tt=i/n*o.win;c.beginPath();c.arc(i/n*W,y(t.fn(tt+o.ph)),2.5,0,7);c.fill()}});
+}
+const niceDiv=x=>{const e=10**Math.floor(Math.log10(x)),m=x/e;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*e};
+const fmtT=s=>s>=1e-3?+(s*1e3).toFixed(2)+' ms':+(s*1e6).toFixed(1)+' µs';
+
+/* ---------- SVG: resistor, capacitor, schematic ---------- */
+function resSVG(v,w=120){const b=bands(v);return`<svg viewBox="0 0 120 40" width="${w}" role="img" aria-label="Resistor ${fmtR(v)}"><line x1="0" y1="20" x2="120" y2="20" stroke="#9aa0a6" stroke-width="3"/><rect x="28" y="9" width="64" height="22" rx="10" fill="#d9c49a" stroke="#8a7550"/>${[b[0],b[1],b[2]].map((d,i)=>`<rect x="${38+i*10}" y="9" width="6" height="22" fill="${BANDC[d]}"/>`).join('')}<rect x="78" y="9" width="6" height="22" fill="#c9a227"/></svg>`}
+function capSVG(v,w=120){const big=v>=1e-6;return`<svg viewBox="0 0 120 50" width="${w}" role="img" aria-label="Capacitor ${fmtC(v)}"><line x1="50" y1="30" x2="50" y2="50" stroke="#9aa0a6" stroke-width="3"/><line x1="70" y1="30" x2="70" y2="50" stroke="#9aa0a6" stroke-width="3"/>${big?`<rect x="40" y="2" width="40" height="32" rx="6" fill="#1f3c8f"/><rect x="40" y="2" width="9" height="32" fill="#c8ccd6"/><text x="64" y="23" text-anchor="middle" font-size="11" fill="#fff">${esc(fmtC(v).replace(' ',''))}</text>`:`<ellipse cx="60" cy="18" rx="22" ry="16" fill="#d9822b"/><text x="60" y="23" text-anchor="middle" font-size="13" font-weight="700" fill="#3a1f05">${capCode(v)}</text>`}</svg>`}
+function schem(k,p){
+ const ink='currentColor',L=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;
+ const zh=(x,y,lab)=>`<path d="M${x} ${y}h16l4-8 8 16 8-16 8 16 8-16 8 16 4-8h16" fill="none"/><text x="${x+40}" y="${y-16}" text-anchor="middle" stroke="none" fill="${ink}" font-size="14">${lab}</text>`;
+ const zv=(x,y,lab)=>`<path d="M${x} ${y}v20l-8 4 16 8-16 8 16 8-16 8 8 4v20" fill="none"/><text x="${x+16}" y="${y+40}" stroke="none" fill="${ink}" font-size="14">${lab}</text>`;
+ const ch=(x,y,lab)=>`${L(x,y,x+34,y)}${L(x+34,y-14,x+34,y+14)}${L(x+44,y-14,x+44,y+14)}${L(x+44,y,x+80,y)}<text x="${x+40}" y="${y-22}" text-anchor="middle" stroke="none" fill="${ink}" font-size="14">${lab}</text>`;
+ const cv=(x,y,lab)=>`${L(x,y,x,y+30)}${L(x-14,y+30,x+14,y+30)}${L(x-14,y+40,x+14,y+40)}${L(x,y+40,x,y+76)}<text x="${x+18}" y="${y+40}" stroke="none" fill="${ink}" font-size="14">${lab}</text>`;
+ const src=`<circle cx="40" cy="96" r="18" fill="none"/><path d="M30 96q5-10 10 0t10 0" fill="none"/>${L(40,78,40,50)}${L(40,114,40,150)}<text x="40" y="186" text-anchor="middle" stroke="none" fill="${ink}" font-size="13">Generator</text>`;
+ const out=x=>`<circle cx="${x}" cy="50" r="4" fill="${ink}"/><circle cx="${x}" cy="150" r="4" fill="${ink}"/><text x="${x+10}" y="104" stroke="none" fill="${ink}" font-size="14">Vout</text><text x="${x+10}" y="122" stroke="none" fill="${ink}" font-size="12">to scope</text>`;
+ const rl=v=>esc(fmtR(v)),cl=v=>esc(fmtC(v));let b='';
+ if(k==='lpf')b=`${L(40,50,70,50)}${zh(70,50,'R1 '+rl(p.R1))}${zh(150,50,'R2 '+rl(p.R2))}${L(230,50,330,50)}${cv(285,50,'C1 '+cl(p.C1))}${L(40,150,330,150)}${out(330)}`;
+ else if(k==='hpf')b=`${L(40,50,90,50)}${ch(90,50,'C1 '+cl(p.C1))}${L(170,50,300,50)}${zv(240,50,'R1 + R2 = '+rl(p.R1+p.R2))}${L(240,130,240,150)}${L(40,150,300,150)}${out(300)}`;
+ else b=`${L(40,50,70,50)}${ch(70,50,'C1 '+cl(p.C1))}${L(150,50,190,50)}${zv(170,50,'R1 '+rl(p.R1))}${L(170,130,170,150)}${zh(190,50,'R2 '+rl(p.R2))}${L(270,50,350,50)}${cv(320,50,'C2 '+cl(p.C2))}${L(40,150,350,150)}${out(350)}`;
+ const W=k==='hpf'?390:440;
+ return`<svg viewBox="0 0 ${W} 196" style="width:100%;max-width:${W+80}px;height:auto" stroke="${ink}" stroke-width="2" role="img" aria-label="Circuit diagram">${src}${b}</svg>`;
+}
+
+/* ---------- views ---------- */
+let route='start',raf=0,heroF=1000,scopeState=null;
+const app=$('#app');
+function setRoute(){route=(location.hash||'#start').slice(1);if(!['start','lpf','hpf','bpf'].includes(route))route='start';
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('cur',a.getAttribute('href')==='#'+route));render();window.scrollTo(0,0)}
+const EXCOL={lpf:'#00e5ff',hpf:'#ff2bd6',bpf:'#39ff14'};
+function render(){cancelAnimationFrame(raf);scopeState=null;document.documentElement.style.setProperty('--ex',EXCOL[route]||'#00e5ff');
+ document.querySelectorAll('.kitsw button').forEach(b=>b.classList.toggle('on',b.dataset.kit===S.kit));
+ if(route==='start')renderStart();else renderExp(route);save()}
+
+/* START page */
+function renderStart(){
+ const K=KITS[S.kit],ad=S.kit==='adalm';
+ app.innerHTML=`<div class="heroband"><div class="wrap">
+ <section class="hero">
+  <div><h1>Learn filters by <span>building them</span>, before you touch the real kit</h1>
+  <p>This lab walks you through three circuits from your ESTC course: a low-pass, a high-pass and a band-pass filter. For each one you learn the idea, pick a resistor and capacitor, wire them on a virtual breadboard and measure the result with a simulated ${esc(K.name)}.</p>
+  <p class="small">New to all of this? Read this page top to bottom first (about 10 minutes), then open the low-pass experiment.</p>
+  <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="go-lpf">Start experiment 1: low-pass</button></div></div>
+  <div><div class="scope"><canvas id="hero-cv" aria-label="Oscilloscope showing filter input and output"></canvas>
+   <div class="lbl"><span><i class="dotk" style="background:var(--y)"></i>Input 0 to 5 V</span><span><i class="dotk" style="background:var(--c)"></i>Low-pass output (2 × 1 kΩ, 0.1 µF)</span><span id="hero-r" class="mono"></span></div></div>
+   <label class="small" style="display:block;margin-top:8px">Drag the frequency and watch the output shrink: <b id="hero-fv" class="mono"></b>
+   <input type="range" id="hero-f" min="0" max="1" step="0.001"></label></div>
+ </section></div></div><div class="wrap">
+ <section class="sec grid2">
+  <div class="tile ty"><h2>1. What is a signal?</h2>
+  <p>A <b>signal</b> is a voltage that changes over time. In this lab it is usually a <b>sine wave</b>, the smooth wave on the screen above.</p>
+  <ul><li><b>Frequency (Hz)</b>: how many times the wave repeats each second. 1 kHz means 1000 times a second.</li>
+  <li><b>Peak-to-peak swing</b>: the gap between the lowest and highest voltage. A wave going from 0 V to 5 V has a 5 V swing.</li>
+  <li><b>Offset</b>: where the middle of the wave sits. A 0 to 5 V wave is centred on 2.5 V.</li></ul>
+  <p>A <b>filter</b> is a circuit that lets some frequencies through and makes others smaller. You will see this as the cyan output wave getting shorter than the yellow input.</p></div>
+  <div class="tile tp"><h2>2. The two parts you will use</h2>
+  <div class="partcard"><div>${resSVG(1000)}</div><div><b>Resistor</b>: resists current by the same amount at every frequency. Its value in ohms (Ω) is shown by coloured bands. Read them from the end away from the gold band: 1 kΩ is <i>brown, black, red</i> (1, 0, then two zeros).</div></div>
+  <div class="partcard" style="margin-top:12px"><div>${capSVG(1e-7)}</div><div><b>Capacitor</b>: stores charge. It blocks steady (DC) voltage but lets changing signals through, and the faster the signal changes, the more easily it passes. Small ceramic capacitors are printed with a code in picofarads: <b>104</b> means 10 followed by 4 zeros pF = 100 nF.</div></div></div>
+ </section>
+
+ <section class="sec grid2">
+  <div class="tile tt"><h2>3. How a breadboard connects</h2>
+  <p>A breadboard lets you join parts without soldering. Holes are connected underneath in strips:</p>
+  <ul><li>In the middle, each <b>column of 5 holes</b> (a to e) is one connected strip. Holes f to j in the same column form a separate strip. The two halves are <b>not</b> joined across the centre gap.</li>
+  <li>The long <b>rails</b> along the top and bottom edges run sideways. Use the blue (−) rail as ground. On many boards the left and right halves of a rail are separate, and this virtual board works the same way.</li>
+  <li>Two legs in the same strip are connected. Never put both legs of one part in the same strip, because that shorts it out.</li></ul>
+  <p class="small">On the bench page, hover over or tap any hole to light up every hole it is joined to.</p></div>
+  <div class="tile tb"><h2>4. Your kit: ${esc(K.name)}</h2>
+  <p class="small">Change your kit with the switch at the top. All instructions and the simulated instrument follow it.</p>
+  <div class="scroll"><table><thead><tr><th>Role in the filter</th><th>ADALM1000</th><th>BumbleBee ScopeX</th></tr></thead><tbody>
+  <tr><td>Filter input (drives the circuit)</td><td>Channel A (white wire)</td><td>SIG pin</td></tr>
+  <tr><td>Filter output (measured)</td><td>Channel B (grey wire)</td><td>Channel 1</td></tr>
+  <tr><td>Common ground</td><td>GND pin (black wire)</td><td>GND pin</td></tr>
+  <tr><td>Software</td><td>Pixelpulse2 (Windows)</td><td>scopex.exe + drivers (Windows)</td></tr></tbody></table></div>
+  <div class="note"><b>Golden rule:</b> always join the kit ground to the breadboard ground. If you only connect the input and the measuring wire, you get a badly distorted reading. Try it on the virtual bench to see what that looks like.</div></div>
+ </section>
+
+ <section class="sec"><h2>5. Setting up the real ${esc(K.name)}</h2>
+ <div class="grid2"><div><h3>Install and connect</h3><ol class="proc">${ad?`
+  <li>Search the web for “Pixelpulse2” and open its GitHub page. Under <b>Releases</b>, download the <b>Windows</b> installer (the .dmg files are for Mac) and install it.</li>
+  <li>Open Pixelpulse2. You will see Channel A and Channel B.</li>
+  <li>Plug the kit in by USB. The <b>red light</b> on the kit shows it has power.</li>
+  <li>Optional: Settings → Display Settings → raise the dot brightness so waveforms are easier to see.</li>
+  <li>Fit six header pins in the middle positions, leaving one empty at each end.</li>`:`
+  <li>Go to the Bumblebee Instruments website → Products → ScopeX → <b>View Specifications</b>. This opens their GitHub page with the downloads.</li>
+  <li>If you have never used an ATmega (Arduino-type) board on this PC, install the drivers using the setup manual on that page.</li>
+  <li>Download the Windows app, extract the zip, and run <b>scopex.exe</b>. It has no installer.</li>
+  <li>Plug the kit in by USB. An <b>LED</b> glows, and the app shows <b>Connected</b>.</li>
+  <li>Find these on the board: the SIG pin, both scope channels, the GND pins, and the two knobs (amplitude and offset).</li>`}</ol></div>
+ <div><h3>Loop-back test (check the kit works)</h3><ol class="proc">${ad?`
+  <li>In Pixelpulse2, set Channel A to a <b>sine</b> wave, 1000 Hz, amplitude 2.5 V, and press Play.</li>
+  <li>Wire Channel A straight to Channel B. The same wave should appear on Channel B.</li>
+  <li>Try 100 Hz, then square and triangle waves. Channel B should copy Channel A each time.</li>
+  <li>Square and triangle waves can look smaller on Channel A only because it gets half the screen. Check the Y-axis: both are 0 to 5 V.</li>`:`
+  <li>Wire the SIG pin to Channel 1.</li>
+  <li>In the app open Signal Generator → <b>Run Signal Generator</b> (everything starts off). A 1 kHz sine comes out of SIG.</li>
+  <li>Open Scope → <b>Run</b>. If the wave looks jagged, set the sampling rate to about <b>10× the signal frequency</b> (10 kHz for 1 kHz).</li>
+  <li>If the wave jumps around, set the <b>trigger</b> source to Channel 1.</li>
+  <li>Turn the two knobs slowly: one changes the height, the other shifts the wave up or down. Use the measurements to confirm about 1 kHz.</li>`}</ol>
+ <p class="small">You can practise the loop-back on the virtual bench too: wire the generator pin straight to the measuring pin.</p></div></div></section>
+
+ <section class="sec"><h2>The three experiments</h2><div class="grid2">
+ ${['lpf','hpf','bpf'].map((k,i)=>`<a href="#${k}" class="excard" style="--ex:${EXCOL[k]}"><h3>${i+1}. ${EXP[k].name}</h3>${schem(k,EXP[k].parts)}<p class="small">${k==='lpf'?'Passes low frequencies, shrinks high ones. Output across the capacitor.':k==='hpf'?'Passes high frequencies, blocks low ones and DC. Output across the resistor.':'A high-pass followed by a low-pass: only a band in the middle gets through.'}</p></a>`).join('')}
+ </div></section></div>`;
+ $('#go-lpf').onclick=()=>location.hash='#lpf';
+ const sl=$('#hero-f'),toF=x=>10*10**(x*4),toX=f=>Math.log10(f/10)/4;sl.value=toX(heroF);
+ const cv=$('#hero-cv'),fc=fcOf(2000,1e-7);
+ const upd=()=>{heroF=toF(+sl.value);$('#hero-fv').textContent=fmtF(heroF);const x=heroF/fc,g=1/Math.hypot(1,x);$('#hero-r').textContent=`Output is ${(g*100).toFixed(0)}% of input`};
+ sl.oninput=upd;upd();
+ const loop=()=>{const x=heroF/fc,g=1/Math.hypot(1,x),ph=-Math.atan(x),w=2*Math.PI*heroF,win=3/heroF;
+  drawScope(cv,[{col:'#ffd400',fn:t=>2.5+2.5*Math.sin(w*t)},{col:'#35d0ff',fn:t=>2.5+2.5*g*Math.sin(w*t+ph)}],{vmin:-0.5,vmax:5.5,win,ph:0,tlabel:'3 cycles shown'});
+  raf=requestAnimationFrame(loop)};loop();
+}
+
+/* EXPERIMENT page */
+const STEPS=[['learn','1. Understand'],['parts','2. Choose parts'],['bench','3. Build and measure'],['graph','4. Graph it'],['viva','5. Viva questions']];
+function renderExp(k){
+ const st=S.step[k]||'learn',E=EXP[k];
+ app.innerHTML=`<div class="exband"><div class="wrap"><p class="kick">Experiment ${['lpf','hpf','bpf'].indexOf(k)+1}</p><h1>${E.name}</h1>
+ <div class="steps" role="tablist">${STEPS.map(([id,l])=>`<button role="tab" data-step="${id}" class="${id===st?'on':''}" aria-selected="${id===st}">${l}</button>`).join('')}</div></div></div>
+ <div class="wrap" style="padding-top:24px"><div id="stepbody"></div>
+ <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:28px 0 8px" id="stepnav"></div></div>`;
+ app.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{S.step[k]=b.dataset.step;render()});
+ const i=STEPS.findIndex(s=>s[0]===st),nav=$('#stepnav');
+ nav.innerHTML=(i>0?`<button id="prev">← ${STEPS[i-1][1]}</button>`:'<span></span>')+(i<STEPS.length-1?`<button class="pri" id="next">Next: ${STEPS[i+1][1]} →</button>`:(k!=='bpf'?`<button class="pri" id="nexp">Go to the next experiment →</button>`:''));
+ if($('#prev'))$('#prev').onclick=()=>{S.step[k]=STEPS[i-1][0];render()};
+ if($('#next'))$('#next').onclick=()=>{S.step[k]=STEPS[i+1][0];render()};
+ if($('#nexp'))$('#nexp').onclick=()=>location.hash=k==='lpf'?'#hpf':'#bpf';
+ ({learn:viewLearn,parts:viewParts,bench:viewBench,graph:viewGraph,viva:viewViva})[st](k,$('#stepbody'));
+}
+
+function expectTable(k){const e=ex(k),E=EXP[k];
+ return`<div class="scroll"><table><thead><tr><th>Input frequency</th><th class="n">Output ÷ input</th><th class="n">Output swing for a 5 V input</th></tr></thead><tbody>${E.rows.map(r=>{const g=E.ideal(r.f??r,e.parts)[0];return`<tr><td>${fmtF(r.f??r)}</td><td class="n">${(g*100).toFixed(0)}%</td><td class="n">${(5*g).toFixed(2)} V</td></tr>`}).join('')}</tbody></table></div>`}
+
+function viewLearn(k,el){
+ const e=ex(k),p=e.parts,K=KITS[S.kit],fc1=fcOf(k==='bpf'?p.R1:p.R1+p.R2,p.C1),fc2=k==='bpf'?fcOf(p.R2,p.C2):0;
+ const xc=f=>1/(2*Math.PI*f*p.C1);
+ let body='';
+ if(k==='lpf')body=`
+ <div class="grid2"><div><h2>Aim</h2><p>Build an RC low-pass filter with a cut-off near <b>${fmtF(fc1)}</b> (with your parts) and watch the output get smaller as the input frequency rises above the cut-off.</p>
+ <h2>The idea in plain words</h2>
+ <p>The resistor and capacitor share the input voltage between them, like two people splitting a load. We measure the share across the <b>capacitor</b>.</p>
+ <p>A capacitor's opposition to AC is called <b>reactance</b>, X<sub>C</sub> = 1 / (2π f C). It is huge at low frequency and tiny at high frequency.</p>
+ <ul><li><b>Low frequency:</b> X<sub>C</sub> is much bigger than R, so almost all the voltage sits across C. Output ≈ input.</li>
+ <li><b>High frequency:</b> X<sub>C</sub> becomes small, C nearly shorts the output to ground, and the output shrinks.</li></ul></div>
+ <div class="pan">${schem(k,p)}<p class="small" style="margin-top:8px">Input goes through R1 and R2 (in series, 2 kΩ), output is taken across C1, and C1's other leg goes to ground.</p></div></div>
+ <div class="sec grid2"><div><h2>The cut-off frequency</h2><p>The cut-off f<sub>c</sub> is where X<sub>C</sub> equals R. There the output is <b>70.7%</b> of the input (called −3 dB) and lags it by 45°.</p>
+ <p class="big">f<sub>c</sub> = 1 / (2πRC)</p>
+ <p>With your parts: 1 / (2π × (${esc(fmtR(p.R1))} + ${esc(fmtR(p.R2))}) × ${esc(fmtC(p.C1))}) = <b>${fmtF(fc1)}</b></p><div class="note"><b>Your kit, worked out.</b> Two 1 kΩ resistors joined end to end (in series) act as one 2 kΩ resistor: R = 1 kΩ + 1 kΩ = 2 kΩ. With C = 0.1 µF: RC = 2000 × 0.1 × 10⁻⁶ = 2 × 10⁻⁴ s, so f<sub>c</sub> = 1 / (2π × 2 × 10⁻⁴) = 1 / (4π × 10⁻⁴) ≈ <b>796 Hz</b>.</div>
+ <p>For comparison, at 100 Hz X<sub>C</sub> = ${esc(fmtR(xc(100)))}, and at 5 kHz it is only ${esc(fmtR(xc(5000)))}. R1 stays ${esc(fmtR(p.R1))} at every frequency.</p></div>
+ <div><h2>What you should see</h2>${expectTable(k)}<p class="small">Gain = 1 / √(1 + (f/f<sub>c</sub>)²). The manual's example filter has a cut-off of about 1 kHz. Yours is ${fmtF(fc1)}, so your outputs will be a bit bigger than the manual's at the same frequency. Trust this table for your parts.</p></div></div>`;
+ else if(k==='hpf')body=`
+ <div class="grid2"><div><h2>Aim</h2><p>Swap the positions of R and C (the two 1 kΩ still in series) to make a high-pass filter with a cut-off near <b>${fmtF(fc1)}</b>. Low frequencies are blocked and high ones pass.</p>
+ <h2>The idea in plain words</h2>
+ <p>It is the same voltage-sharing pair, but now the output is taken across the <b>resistor</b>, with the capacitor in the signal path.</p>
+ <ul><li><b>Low frequency:</b> the capacitor's reactance is huge, so it blocks the signal and the output is small. At 0 Hz (DC) nothing gets through.</li>
+ <li><b>High frequency:</b> the capacitor passes the signal easily, so nearly all of it appears across R. Output ≈ input.</li></ul>
+ <div class="note"><b>The offset disappears.</b> Because a capacitor blocks DC, the 2.5 V offset of a 0 to 5 V input does not get through. The output swings around 0 V, or around 2.5 V if R1 goes to the 2.5 V pin.${S.kit==='adalm'?' The ADALM1000 can only measure 0 to 5 V, so connect the bottom of R1 to the kit’s <b>2.5 V</b> pin instead of ground. The output then swings around 2.5 V and stays fully visible.':''}</div></div>
+ <div class="pan">${schem(k,p)}<p class="small" style="margin-top:8px">Input goes into C1, output is taken across R1 + R2 (in series, 2 kΩ), and R2's far leg goes to ground${S.kit==='adalm'?' (or to 2.5 V on the ADALM1000)':''}.</p></div></div>
+ <div class="sec grid2"><div><h2>The cut-off frequency</h2><p>Same formula as the low-pass. At f<sub>c</sub> the output is 70.7% of the input, but now it <b>leads</b> the input by 45°.</p>
+ <p class="big">f<sub>c</sub> = 1 / (2πRC)</p><p>With your parts: <b>${fmtF(fc1)}</b>.</p><div class="note"><b>Your kit, worked out.</b> Two 1 kΩ resistors joined end to end (in series) act as one 2 kΩ resistor: R = 1 kΩ + 1 kΩ = 2 kΩ. With C = 0.1 µF: RC = 2000 × 0.1 × 10⁻⁶ = 2 × 10⁻⁴ s, so f<sub>c</sub> = 1 / (2π × 2 × 10⁻⁴) = 1 / (4π × 10⁻⁴) ≈ <b>796 Hz</b>.</div></div>
+ <div><h2>What you should see</h2>${expectTable(k)}<p class="small">Gain = (f/f<sub>c</sub>) / √(1 + (f/f<sub>c</sub>)²). This is the mirror image of the low-pass.</p></div></div>`;
+ else body=`
+ <div class="grid2"><div><h2>Aim</h2><p>Join a high-pass stage and a low-pass stage so that only a <b>band</b> of frequencies in the middle gets through. Then measure the low and high cut-offs.</p>
+ <h2>The idea in plain words</h2>
+ <ul><li>Stage 1 (C1 then R1) is a <b>high-pass</b>. It removes everything below f<sub>L</sub>.</li>
+ <li>Stage 2 (R2 then C2) is a <b>low-pass</b>. It removes everything above f<sub>H</sub>.</li>
+ <li>Only frequencies between f<sub>L</sub> and f<sub>H</sub> survive both. That range is the <b>pass-band</b>, and its width f<sub>H</sub> − f<sub>L</sub> is the <b>bandwidth</b>.</li></ul>
+ <div class="note"><b>Parts for this one:</b> stage 1 uses your 1 kΩ and 0.1 µF (f<sub>L</sub> ≈ 1.59 kHz). A passive band-pass needs a <b>second capacitor</b>, which your kit doesn’t have, so stage 2 uses 10 kΩ and 1 nF in the simulator (f<sub>H</sub> ≈ 15.9 kHz). Ask your lab for those two parts before building it for real.</div><div class="note"><b>Why R2 is 10× bigger than R1:</b> stage 2 draws current from stage 1. If R2 were small it would “load” stage 1 and shift the cut-offs. Keep R2 at least 10× R1.</div></div>
+ <div class="pan">${schem(k,p)}</div></div>
+ <div class="sec grid2"><div><h2>The two cut-offs</h2>
+ <p>f<sub>L</sub> = 1 / (2π R1 C1) = <b>${fmtF(fc1)}</b></p><p>f<sub>H</sub> = 1 / (2π R2 C2) = <b>${fmtF(fc2)}</b></p>
+ <p>Centre frequency ≈ √(f<sub>L</sub> × f<sub>H</sub>) = <b>${fmtF(Math.sqrt(fc1*fc2))}</b>. Bandwidth = <b>${fmtF(Math.max(0,fc2-fc1))}</b>.</p>
+ <p class="small">Because the two stages load each other slightly, the real peak is a little below 100% and the cut-offs move a bit. The simulator includes this effect, so it is worth comparing.</p></div>
+ <div><h2>What you should see (ideal)</h2>${expectTable(k)}</div></div>`;
+ el.innerHTML=body;
+}
+
+function viewParts(k,el){
+ const e=ex(k),E=EXP[k];
+ const card=s=>{const isR=s[0]==='R',v=e.parts[s],list=isR?RVALS:CVALS,mine=isR?MY_R:MY_C,mv=mine.find(m=>m.v===v),lab=x=>isR?fmtR(x):fmtC(x)+(x<1e-6?' (code '+capCode(x)+')':'');
+  return`<div class="pan"><h3>${s}: ${isR?'resistor':'capacitor'}</h3><div class="partcard"><div>${isR?resSVG(v):capSVG(v)}</div><div>
+  <label class="small" for="sel-${s}">Value</label><select id="sel-${s}" data-slot="${s}" style="width:100%"><optgroup label="In your kit">${mine.map(m=>`<option value="${m.v}" ${m.v===v?'selected':''}>${lab(m.v)}: ${esc(m.note)}</option>`).join('')}</optgroup><optgroup label="Other values">${list.filter(x=>!mine.some(m=>m.v===x)).map(x=>`<option value="${x}" ${x===v?'selected':''}>${lab(x)}</option>`).join('')}</optgroup></select>
+  ${mv?`<p style="margin:6px 0 0"><span class="tag">In your kit</span> ${esc(mv.note)}</p>`:`<p class="small" style="margin:6px 0 0;color:var(--bad)">Not in your kit list.</p>`}<p class="small" style="margin:6px 0 0">${isR&&mv&&mv.v!==1000&&MY_R.some(m=>m.v===1000)?'Each 1 kΩ resistor: brown, black, red, gold':isR?'Colour bands: '+bands(v).map(d=>BANDN[d]).join(', ')+', gold (±5%)':(v>=1e-6?'Electrolytic or large ceramic. If it is electrolytic, the stripe marks the − leg.':'Ceramic disc printed '+capCode(v)+'. It can go in either way round.')}</p></div></div></div>`};
+ const fcs=k==='bpf'?[['Low cut-off f<sub>L</sub> (R1, C1)',fcOf(e.parts.R1,e.parts.C1)],['High cut-off f<sub>H</sub> (R2, C2)',fcOf(e.parts.R2,e.parts.C2)]]:[['Cut-off frequency (R1 + R2 in series, C1)',fcOf(e.parts.R1+e.parts.R2,e.parts.C1)]];
+ el.innerHTML=`<div class="grid2"><div><h2>Pick your parts</h2><p>${k==='bpf'?'Stage 1 uses your 1 kΩ and 0.1 µF. Stage 2 needs a 10 kΩ resistor and a 1 nF capacitor, which are not in your kit. You can change any value below to see what happens.':'Your kit has <b>two 1 kΩ resistors</b> and <b>one 0.1 µF capacitor</b>. Join the two resistors in series to make 2 kΩ. With 0.1 µF that gives a cut-off of about <b>796 Hz</b>. You can change the values below to see what would happen with other parts.'}</p>
+ <div class="pan" style="margin-top:12px">${fcs.map(([l,f])=>`<div class="small">${l}</div><div class="big">${fmtF(f)}</div>`).join('')}
+ ${k==='bpf'&&e.parts.R2<10*e.parts.R1?`<p style="color:var(--bad)">R2 is less than 10× R1, so stage 2 will load stage 1.</p>`:''}
+ ${k==='bpf'&&fcOf(e.parts.R1,e.parts.C1)>=fcOf(e.parts.R2,e.parts.C2)?`<p style="color:var(--bad)">f<sub>L</sub> is above f<sub>H</sub>, so there is no pass-band and almost nothing gets through.</p>`:''}
+ <button id="reset-parts" style="margin-top:8px">Reset to recommended parts</button></div>
+ ${k==='bpf'?`<div class="pan" style="margin-top:16px"><h3>Find parts for a target</h3>
+ <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><label class="small">Target cut-off (Hz)<br><input type="number" id="tgt" value="${k==='bpf'?1000:1000}" min="1" style="width:9em"></label>${k==='bpf'?`<label class="small">For stage<br><select id="tgs"><option value="1">1 (high-pass, R1 C1)</option><option value="2">2 (low-pass, R2 C2)</option></select></label>`:''}</div>
+ <div id="sugg" style="margin-top:10px"></div></div>`:`<div class="tile ty" style="margin-top:16px"><h3>How to join two resistors in series</h3><p style="margin:0">Put R1 from column 5 to column 9, and R2 from column 9 to column 13. They share column 9, so current flows through one and then the other. Total R = 1 kΩ + 1 kΩ = 2 kΩ. Don’t put both in the same two columns, because that is parallel (500 Ω).</p></div>`}</div>
+ <div class="part">${E.slots.map(card).join('')}<p class="small">Tip: keep resistors between 1 kΩ and 100 kΩ. Much smaller values draw a lot of current from the kit, and much larger ones are affected by the scope's own input.</p></div></div>`;
+ el.querySelectorAll('select[data-slot]').forEach(s=>s.onchange=()=>{e.parts[s.dataset.slot]=+s.value;render()});
+ $('#reset-parts').onclick=()=>{e.parts={...E.parts};render()};
+ const sug=()=>{const t=+$('#tgt').value||1000,stg=$('#tgs')?$('#tgs').value:'1',out=[];
+  MY_R.forEach(r=>MY_C.forEach(c=>{const f=fcOf(r.v,c.v);out.push({r:r.v,c:c.v,f,err:Math.abs(Math.log(f/t)),mine:1})}));out.sort((a,b)=>a.err-b.err);
+  const oth=[];RVALS.filter(r=>r>=1e3&&r<=1e5).forEach(r=>CVALS.forEach(c=>{if(out.some(o=>o.r===r&&o.c===c))return;const f=fcOf(r,c);oth.push({r,c,f,err:Math.abs(Math.log(f/t))})}));
+  oth.sort((a,b)=>a.err-b.err);out.push(...oth.slice(0,3));
+  $('#sugg').innerHTML=`<div class="scroll"><table><thead><tr><th>R</th><th>C</th><th class="n">Cut-off</th><th></th></tr></thead><tbody>${out.map((o,i)=>`<tr><td>${fmtR(o.r)}${o.mine?' <span class="tag">your kit</span>':''}</td><td>${fmtC(o.c)}${o.c<1e-6?' ('+capCode(o.c)+')':''}</td><td class="n">${fmtF(o.f)}</td><td><button data-i="${i}" style="min-height:36px">Use</button></td></tr>`).join('')}</tbody></table></div>`;
+  $('#sugg').querySelectorAll('button').forEach(b=>b.onclick=()=>{const o=out[+b.dataset.i];e.parts['R'+stg]=o.r;e.parts['C'+stg]=o.c;render()})};
+ if($('#tgt')){$('#tgt').oninput=sug;if($('#tgs'))$('#tgs').onchange=sug;sug()}
+}
+
+/* ---------- bench ---------- */
+let tool=null,pend=null;
+function viewBench(k,el){
+ const e=ex(k),E=EXP[k],K=KITS[S.kit],ad=S.kit==='adalm';tool=null;pend=null;
+ el.innerHTML=`<div class="grid2" style="align-items:start"><div><h2>Wire the circuit</h2>
+ <p>Choose a part below, then tap two holes to place its legs. Use <b>Wire</b> to join a kit pin (on the left) to a hole. Hover over or tap a hole to see which holes it is joined to.</p></div>
+ <div class="pan"><h3>Build steps</h3><ol class="proc small" style="margin:0;padding-left:20px">${buildSteps(k).map(s=>`<li>${s}</li>`).join('')}</ol></div></div>
+ <div class="palette" id="pal">${E.slots.map(s=>`<button data-tool="${s}">${s} · ${s[0]==='R'?fmtR(e.parts[s]):fmtC(e.parts[s])}</button>`).join('')}<button data-tool="W">Wire</button><button data-tool="X">Remove</button>
+ <button id="undo">Undo</button><button id="clr">Clear</button><button id="auto">Show me (auto-build)</button></div>
+ <div class="msg" id="msg">Pick a part or a wire to start.</div>
+ <div class="bbwrap"><svg id="bb" viewBox="0 0 800 392" aria-label="Virtual breadboard"></svg></div>
+ <div id="verdict" class="verdict"></div>
+ <div class="bench">
+  <div class="pan ctl" id="gen"></div>
+  <div><div class="scope"><canvas id="cv"></canvas><div class="lbl" id="sclbl"></div></div>
+  <div class="read" id="read"></div></div>
+ </div>
+ <section class="sec grid2" style="margin-top:18px"><div><h2>Observation table</h2><p class="small">Press <b>Measure</b> on a row to set that frequency and record the reading. “Expected” uses the formula with your chosen parts.</p>
+  <div class="scroll"><table id="obs"></table></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button id="rec">Record current frequency</button><button id="copy">Copy table</button><button id="clrrows">Reset rows</button></div><div class="small" id="copymsg"></div></div>
+  <div><h2>Frequency response</h2><p class="small">Gain of your built circuit from 10 Hz to 100 kHz on a log scale. Dots are your recorded readings, and the orange line is the current frequency.</p><div class="fig" id="bode"><svg></svg></div></div></section>
+ <section class="sec"><h2>Procedure on the real ${esc(K.name)}</h2><ol class="proc">${procedure(k).map(s=>`<li>${s}</li>`).join('')}</ol></section>`;
+ $('#pal').querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=tool===b.dataset.tool?null:b.dataset.tool;pend=null;paintPal();drawBB(k);
+  say(tool?(tool==='W'?'Wire: tap a kit pin or hole, then the other end.':tool==='X'?'Tap a part or wire to remove it.':`${tool}: tap the hole for the first leg, then the second leg.`):'Pick a part or a wire.')});
+ $('#undo').onclick=()=>{const h=e.hist.pop();if(h){e.items=h;refresh(k)}};
+ $('#clr').onclick=()=>{e.hist.push(e.items.slice());e.items=[];refresh(k)};
+ $('#auto').onclick=()=>{e.hist.push(e.items.slice());e.items=refLayout(k,S.kit);if(!ad)e.gen.on=true;refresh(k);say('Here is one correct way to wire it. Compare it with the build steps.','ok')};
+ $('#rec').onclick=()=>{e.rows.push({f:e.gen.f});recordRow(k,e.rows.length-1);paintObs(k)};
+ $('#clrrows').onclick=()=>{e.rows=E.rows.map(f=>({f}));paintObs(k);drawBode(k)};
+ $('#copy').onclick=()=>{const t=sheetTSV(k);
+  navigator.clipboard.writeText(t).then(()=>$('#copymsg').textContent='Copied. Click cell A1 in Google Sheets and paste. Step 4 (Graph it) shows how to chart it.',()=>$('#copymsg').textContent='Copy was blocked by the browser. Select the table and copy it by hand.')};
+ paintGen(k);refresh(k);
+ const ro=new ResizeObserver(()=>drawBode(k));ro.observe($('#bode'));
+ scopeState={k,ph:0};
+ const loop=()=>{drawBench();raf=requestAnimationFrame(loop)};loop();
+}
+function say(t,c){const m=$('#msg');if(m){m.textContent=t;m.className='msg '+(c||'')}}
+function paintPal(){document.querySelectorAll('#pal [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool))}
+function buildSteps(k){const K=KITS[S.kit],ad=S.kit==='adalm',src=ad?'CH A':'SIG',me=ad?'CH B':'CH1',g='Wire the kit <b>GND</b> pin to the blue (−) rail. This is your ground.';
+ if(k==='lpf')return[g,`Place <b>R1</b> (1 kΩ) from column 5 to column 9.`,`Place <b>R2</b> (1 kΩ) from column 9 to column 13. R1 and R2 are now in series: 2 kΩ.`,`Place <b>C1</b> (0.1 µF) from column 13 to the blue ground rail.`,`Wire <b>${src}</b> to column 5. This is the input.`,`Wire <b>${me}</b> to column 13, where R2 meets C1. This is the output.`,...(ad?[]:['Optional: wire <b>CH2</b> to column 5 to see the input too.'])];
+ const r1=ad?'to a spare column (say 13), and wire the <b>2.5 V</b> pin to that column':'to the blue ground rail';
+ if(k==='hpf')return[g,`Place <b>C1</b> (0.1 µF) across columns 5 and 9.`,`Place <b>R1</b> (1 kΩ) from column 9 to column 13.`,`Place <b>R2</b> (1 kΩ) from column 13 ${ad?'to column 17, and wire the <b>2.5 V</b> pin to column 17':'to the blue ground rail'}. R1 + R2 = 2 kΩ.`,`Wire <b>${src}</b> to column 5 (input).`,`Wire <b>${me}</b> to column 9 (output).`];
+ return[g,`Stage 1: <b>C1</b> from column 5 to 9, then <b>R1</b> from column 9 ${r1}.`,`Stage 2: <b>R2</b> from column 9 to column 17, then <b>C2</b> from column 17 to the ground rail.`,`Wire <b>${src}</b> to column 5 (input).`,`Wire <b>${me}</b> to column 17 (output).`];
+}
+function procedure(k){const ad=S.kit==='adalm',E=EXP[k],e=ex(k);
+ const set=ad?'In Pixelpulse2 set Channel A to a sine wave, amplitude 2.5 V (0 to 5 V swing), and press Play.':'Run the signal generator, then use the amplitude knob (and offset knob) until the scope shows a 0 to 5 V swing. Run the scope and trigger on Channel 1.';
+ return['Build the circuit on your real breadboard exactly as on the virtual bench. Check each part value first (colour bands, capacitor code).',
+  'Connect the kit GND to the breadboard ground rail first. This shared ground is essential.',
+  `Connect the input (${ad?'Channel A, white wire':'SIG pin'}) and the measuring channel (${ad?'Channel B, grey wire':'Channel 1'}).`,set,
+  `Step through ${E.rows.map(fmtF).join(', ')}. At each one, write down the output's lowest and highest voltage in your table.${ad?'':' Keep the sampling rate about 10× the signal frequency as you go higher.'}`,
+  `Compare with the expected values: ${E.rows.map(f=>fmtF(f)+' → '+(E.ideal(f,e.parts)[0]*100).toFixed(0)+'%').join(', ')}.`,
+  'Explain in one line what happened as the frequency went up. That is your conclusion.'];
+}
+
+function hitTarget(id,k){
+ const e=ex(k),occ=new Set();e.items.forEach(i=>{if(!i.a.startsWith('p:'))occ.add(i.a);if(!i.b.startsWith('p:'))occ.add(i.b)});
+ if(!tool){say('Pick a part or Wire first, then tap the holes.');return}
+ if(tool==='X')return;
+ const isPin=id.startsWith('p:');
+ if(!isPin&&occ.has(id)){say('That hole already has a leg in it. Use another hole in the same strip, since they are joined anyway.','bad');return}
+ if(tool!=='W'&&isPin){say('Parts go into breadboard holes. Use a Wire to reach the kit pins.','bad');return}
+ if(!pend){pend=id;drawBB(k);say('Now tap the second hole.');return}
+ if(pend===id){pend=null;drawBB(k);return}
+ const[ax,ay]=holeXY(pend),[bx,by]=holeXY(id),d=Math.hypot(ax-bx,ay-by)/P;
+ if(tool!=='W'&&d>9){say('Those holes are too far apart for the legs of one part. Keep it within about 8 holes.','bad');return}
+ e.hist.push(e.items.slice());
+ if(tool==='W')e.items.push({t:'W',a:pend,b:id});
+ else{e.items=e.items.filter(i=>i.slot!==tool);e.items.push({t:tool[0],slot:tool,a:pend,b:id})}
+ const placed=tool;pend=null;
+ if(placed!=='W'){tool=null;paintPal()}
+ refresh(k);say(placed==='W'?'Wire added. Tap two more points for another wire.':placed+' placed.','ok');
+}
+function drawBB(k){
+ const e=ex(k),K=KITS[S.kit],svg=$('#bb');if(!svg)return;
+ const net=buildNet(k);
+ let h=`<rect x="160" y="14" width="630" height="364" rx="10" fill="#f2f2ee" stroke="#c9c9c2"/><rect x="160" y="190" width="630" height="12" fill="#e2e2dc"/>`;
+ [['T+',36,'#d33'],['T-',56,'#2a5bd7'],['B-',336,'#2a5bd7'],['B+',356,'#d33']].forEach(([r,y,c])=>{h+=`<line x1="178" y1="${y+(r.includes('+')?-10:10)*(r[0]==='T'?1:-1)}" x2="772" y2="${y+(r.includes('+')?-10:10)*(r[0]==='T'?1:-1)}" stroke="${c}" stroke-width="2"/><text x="166" y="${y+5}" font-size="13" fill="${c}" font-weight="700">${r[1]==='+'?'+':'−'}</text>`});
+ h+=`<line x1="${cx(15)+10}" y1="24" x2="${cx(15)+10}" y2="66" stroke="#bbb" stroke-dasharray="3 3"/><line x1="${cx(15)+10}" y1="326" x2="${cx(15)+10}" y2="368" stroke="#bbb" stroke-dasharray="3 3"/>`;
+ for(let c=1;c<=COLS;c++){if(c===1||c%5===0)h+=`<text x="${cx(c)}" y="84" font-size="11" text-anchor="middle" fill="#777">${c}</text>`;
+  for(const r in ROWY){const id=`m:${c}:${r}`;h+=`<circle class="hole${pend===id?' pend':''}" data-id="${id}" data-n="${baseNode(id)}" cx="${cx(c)}" cy="${ROWY[r]}" r="4.5"/>`}
+  for(const r in RAILY){const id=`r:${r}:${c}`;h+=`<circle class="hole${pend===id?' pend':''}" data-id="${id}" data-n="${baseNode(id)}" cx="${cx(c)}" cy="${RAILY[r]}" r="4.5"/>`}}
+ for(const r in ROWY)h+=`<text x="${X0+2}" y="${ROWY[r]+4}" font-size="11" fill="#777">${r}</text>`;
+ h+=`<rect x="8" y="40" width="132" height="${K.pins.length*60+20}" rx="10" fill="#26292d"/><text x="18" y="64" fill="#fff" font-size="13" font-weight="700">${esc(K.name)}</text>`;
+ K.pins.forEach(([id,lab],i)=>{const pid='p:'+id;h+=`<g class="pin${pend===pid?' pend':''}" data-id="${pid}"><rect x="140" y="${pinY(i)-9}" width="18" height="18" rx="3" fill="#c8a74a" stroke="#6b5a22"/><text x="128" y="${pinY(i)+5}" text-anchor="end" fill="#fff" font-size="14">${esc(lab)}</text><rect x="20" y="${pinY(i)-18}" width="140" height="36" fill="transparent"/></g>`});
+ const wcol=i=>{const p=[i.a,i.b].find(x=>x.startsWith('p:'));if(!p)return'#2e9d5b';const n=p.slice(2);return n==='GND'?'#111':n===K.src?(S.kit==='adalm'?'#f4f4f4':'#e8b100'):n==='V25'?'#d33':n==='CH2'?'#8a5cf5':'#7d848c'};
+ e.items.forEach((i,n)=>{const[ax,ay]=holeXY(i.a),[bx,by]=holeXY(i.b);
+  if(i.t==='W'){const mx=(ax+bx)/2,my=Math.min(ay,by)-Math.min(24,Math.abs(bx-ax)/6);h+=`<g class="item" data-n="${n}"><path d="M${ax} ${ay}Q${mx} ${my} ${bx} ${by}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="7"/><path d="M${ax} ${ay}Q${mx} ${my} ${bx} ${by}" fill="none" stroke="${wcol(i)}" stroke-width="4.5" stroke-linecap="round"/></g>`;return}
+  const L=Math.hypot(bx-ax,by-ay),ang=Math.atan2(by-ay,bx-ax)*180/Math.PI,v=e.parts[i.slot],flip=Math.abs(ang)>90;
+  let body;
+  if(i.t==='R'){const b=bands(v),bw=Math.min(40,L-10);body=`<rect x="${-bw/2}" y="-7" width="${bw}" height="14" rx="6" fill="#d9c49a" stroke="#8a7550"/>${[b[0],b[1],b[2]].map((d,j)=>`<rect x="${-bw/2+6+j*6}" y="-7" width="3.5" height="14" fill="${BANDC[d]}"/>`).join('')}<rect x="${bw/2-9}" y="-7" width="3.5" height="14" fill="#c9a227"/>`}
+  else body=v>=1e-6?`<rect x="-13" y="-10" width="26" height="20" rx="4" fill="#1f3c8f"/>`:`<ellipse cx="0" cy="0" rx="13" ry="10" fill="#d9822b"/><text x="0" y="4" font-size="9" font-weight="700" text-anchor="middle" fill="#3a1f05" transform="rotate(${flip?180:0})">${capCode(v)}</text>`;
+  h+=`<g class="item" data-n="${n}"><line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#8d939a" stroke-width="2.5"/><g transform="translate(${(ax+bx)/2} ${(ay+by)/2}) rotate(${ang})">${body}</g><text x="${(ax+bx)/2}" y="${(ay+by)/2-14}" font-size="12" font-weight="700" text-anchor="middle" fill="#111" paint-order="stroke" stroke="#f2f2ee" stroke-width="4">${i.slot}</text></g>`});
+ svg.innerHTML=h;svg.classList.toggle('rm',tool==='X');
+ svg.querySelectorAll('[data-id]').forEach(o=>{o.onclick=ev=>{ev.stopPropagation();hitTarget(o.dataset.id,k)};
+  o.onmouseenter=()=>{const nd=o.dataset.n||baseNode(o.dataset.id);const root=net.find(nd);svg.querySelectorAll('.hole').forEach(x=>x.classList.toggle('hl',net.find(x.dataset.n)===root))};
+  o.onmouseleave=()=>svg.querySelectorAll('.hole.hl').forEach(x=>x.classList.remove('hl'))});
+ svg.querySelectorAll('.item').forEach(o=>o.onclick=()=>{if(tool!=='X'){say('Choose Remove first if you want to take this out.');return}e.hist.push(e.items.slice());e.items.splice(+o.dataset.n,1);refresh(k);say('Removed.','ok')});
+}
+let sig=null;
+function refresh(k){drawBB(k);sig=makeSignals(k);paintVerdict(k);paintObs(k);drawBode(k);save()}
+function paintVerdict(k){
+ const net=sig.net,E=EXP[k],v=$('#verdict');
+ if(net.iss.length){v.innerHTML=`<b>Not finished yet:</b><ul>${net.iss.map(i=>`<li>${i}</li>`).join('')}</ul>`;return}
+ const c=classify(net),ok=c.kind===E.type;
+ const fcs=c.cross?c.cross.map(fmtF).join(' and '):'';
+ v.innerHTML=c.kind==='none'?'<b style="color:var(--bad)">No signal reaches the output.</b> Check which strip each leg is in.':
+  `<b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'✓ ':''}Your circuit behaves like a ${c.kind==='all'?'plain wire (everything passes)':c.kind.toLowerCase()+' filter'}${fcs?`, with −3 dB at ${fcs}`:''}.</b> ${ok?'That matches the aim. Now take your readings.':`This experiment needs a ${E.type.toLowerCase()} filter. Compare your wiring with the build steps.`}`;
+}
+function paintGen(k){
+ const e=ex(k),g=e.gen,K=KITS[S.kit],ad=S.kit==='adalm',el=$('#gen');
+ g.amp=Math.min(g.amp,2.5);g.off=Math.max(K.offMin,Math.min(K.offMax,g.off));if(ad){g.amp=Math.min(g.amp,g.off,5-g.off)}
+ const toX=f=>Math.log10(f/10)/4;
+ el.innerHTML=`<h3 style="margin:0">${ad?'Pixelpulse2: Channel A source':'ScopeX: signal generator'}</h3>
+ <div class="row" role="group" aria-label="Waveform">${['sine','square','triangle'].map(w=>`<button data-w="${w}" class="${g.wave===w?'on':''}">${w[0].toUpperCase()+w.slice(1)}</button>`).join('')}</div>
+ <label>Frequency <span class="val" id="fv">${fmtF(g.f)}</span><input type="range" id="fr" min="0" max="1" step="0.001" value="${toX(g.f)}"></label>
+ <div class="row"><input type="number" id="fn" min="10" max="100000" value="${Math.round(g.f)}" style="width:8em" aria-label="Frequency in hertz"> Hz ${[100,1000,2000,5000].map(f=>`<button data-f="${f}" style="padding:0 10px">${fmtF(f)}</button>`).join('')}</div>
+ ${ad?`<label>Amplitude (peak) <span class="val" id="av">${g.amp.toFixed(2)} V</span><input type="range" id="am" min="0" max="2.5" step="0.05" value="${g.amp}"></label>
+ <label>Centre (offset) <span class="val" id="ov">${g.off.toFixed(2)} V</span><input type="range" id="of" min="0" max="5" step="0.05" value="${g.off}"></label>
+ <p class="small" style="margin:0">Output range is limited to 0 to 5 V, as on the real kit. Swing now: ${(g.off-g.amp).toFixed(2)} to ${(g.off+g.amp).toFixed(2)} V.</p>
+ <button id="play" class="${g.on?'on':'pri'}">${g.on?'■ Stop':'▶ Play'}</button>`:
+ `<div class="knob"><i style="--r:${g.amp/2.5*270-135}deg"></i><label>Amplitude knob <span class="val" id="av">${g.amp.toFixed(2)} V peak</span><input type="range" id="am" min="0" max="2.5" step="0.05" value="${g.amp}"></label></div>
+ <div class="knob"><i style="--r:${(g.off+2.5)/5*270-135}deg"></i><label>Offset knob <span class="val" id="ov">${g.off>=0?'+':''}${g.off.toFixed(2)} V</span><input type="range" id="of" min="-2.5" max="2.5" step="0.05" value="${g.off}"></label></div>
+ <p class="small" style="margin:0">On the real ScopeX these are physical knobs on the board. Knob ranges here are approximate.</p>
+ <div class="row"><button id="play" class="${g.on?'on':'pri'}">${g.on?'■ Stop signal generator':'▶ Run signal generator'}</button></div>
+ <label>Scope sampling rate <span class="val">${fmtF(e.sc.fs).replace('Hz','S/s')}</span><select id="fs">${[1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5,1e6].map(f=>`<option value="${f}" ${f===e.sc.fs?'selected':''}>${fmtF(f).replace('Hz','S/s')}</option>`).join('')}</select></label>
+ <div class="row"><button id="trig" class="${e.sc.trig?'on':''}">Trigger on CH1: ${e.sc.trig?'on':'off'}</button><button id="auto-fs">Set rate to 10× frequency</button></div>
+ <p class="small" style="margin:0" id="fswarn"></p>`}`;
+ const upd=()=>{sig=makeSignals(k);drawBode(k);save()};
+ el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{g.wave=b.dataset.w;paintGen(k);upd()});
+ const setF=f=>{g.f=Math.max(10,Math.min(1e5,f));$('#fv').textContent=fmtF(g.f);$('#fn').value=Math.round(g.f);$('#fr').value=toX(g.f);fsWarn(k);upd()};
+ $('#fr').oninput=ev=>setF(10*10**(+ev.target.value*4));
+ $('#fn').onchange=ev=>setF(+ev.target.value||1000);
+ el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>setF(+b.dataset.f));
+ $('#am').oninput=ev=>{g.amp=+ev.target.value;if(ad){g.amp=Math.min(g.amp,g.off,5-g.off);ev.target.value=g.amp}$('#av').textContent=g.amp.toFixed(2)+(ad?' V':' V peak');const kn=$('#am').closest('.knob');if(kn)kn.querySelector('i').style.setProperty('--r',g.amp/2.5*270-135+'deg');upd()};
+ $('#of').oninput=ev=>{g.off=+ev.target.value;if(ad){g.amp=Math.min(g.amp,g.off,5-g.off);$('#am').value=g.amp;$('#av').textContent=g.amp.toFixed(2)+' V'}$('#ov').textContent=(!ad&&g.off>=0?'+':'')+g.off.toFixed(2)+' V';const kn=$('#of').closest('.knob');if(kn)kn.querySelector('i').style.setProperty('--r',(g.off+2.5)/5*270-135+'deg');upd()};
+ if(ad)$('#of').onchange=()=>paintGen(k);
+ $('#play').onclick=()=>{g.on=!g.on;paintGen(k);upd()};
+ if(!ad){$('#fs').onchange=ev=>{e.sc.fs=+ev.target.value;paintGen(k)};$('#trig').onclick=()=>{e.sc.trig=!e.sc.trig;paintGen(k)};
+  $('#auto-fs').onclick=()=>{const t=g.f*10;e.sc.fs=[1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5,1e6].find(x=>x>=t)||1e6;paintGen(k)};fsWarn(k)}
+}
+function fsWarn(k){const w=$('#fswarn');if(!w)return;const e=ex(k),r=e.sc.fs/e.gen.f;
+ w.textContent=r<2?'Sampling is slower than 2× the signal, so the wave you see is false (aliasing). Raise the rate.':r<8?'Below about 10× the signal frequency, so the wave looks jagged. Raise the sampling rate.':'';w.style.color=r<8?'var(--bad)':''}
+function drawBench(){
+ if(!scopeState||!sig)return;const cv=$('#cv');if(!cv)return;
+ const k=scopeState.k,e=ex(k),K=KITS[S.kit],ad=S.kit==='adalm',g=e.gen,f=g.f;
+ const per=1/f,win=niceDiv(3*per/10)*10;
+ if(!ad&&!e.sc.trig)scopeState.ph+=per*(0.11+Math.random()*0.5);else scopeState.ph=0;
+ const cols=['#ffd400','#35d0ff'],show=K.show;
+ let vmin=-0.5,vmax=5.5;if(!ad){vmin=-6;vmax=6}
+ const running=ad||e.sc.run;
+ const tr=show.map((n,i)=>({col:cols[i],fn:running?sig.out[n]:()=>0}));
+ drawScope(cv,tr,{vmin,vmax,win,ph:scopeState.ph,fs:ad?0:e.sc.fs,tlabel:fmtT(win/10)+'/div'});
+ if(!drawBench.t||performance.now()-drawBench.t>250){drawBench.t=performance.now();
+  const lab={CHA:'CH A (generator)',CHB:'CH B (filter output)',CH1:'CH1',CH2:'CH2'};
+  $('#sclbl').innerHTML=show.map((n,i)=>`<span><i class="dotk" style="background:${cols[i]}"></i>${lab[n]}</span>`).join('')+`<span class="mono">${ad?'1 V/div':'1.5 V/div'} · ${fmtT(win/10)}/div</span>`;
+  paintRead(k)}
+}
+function paintRead(k){
+ const e=ex(k),K=KITS[S.kit],ad=S.kit==='adalm',f=e.gen.f,net=sig.net;
+ const outN=K.meas[0];
+ const o=measure(sig,outN,f);let i;
+ if(ad)i=measure(sig,'CHA',f);else if(!net.float[1]&&!net.noGround&&!net.short)i=measure(sig,'CH2',f);else{const on=e.gen.on;i={mn:on?e.gen.off-e.gen.amp:0,mx:on?e.gen.off+e.gen.amp:0};i.pp=i.mx-i.mn}
+ const gn=i.pp>0.01?o.pp/i.pp:0;let ph='—';
+ if(!net.iss.length){const z=gainAt(net,f);ph=(carg(z)*180/Math.PI).toFixed(0)+'°'}
+ let clipped=false;if(ad&&!net.iss.length){const r=sig.raw(outN);for(let j=0;j<60;j++){const v=r(j/60/f);if(v<-0.05||v>5.05){clipped=true;break}}}
+ $('#read').innerHTML=[['Frequency',fmtF(f)],['Input swing',`${fmtV(i.mn)} to ${fmtV(i.mx)}`],['Output swing',`${fmtV(o.mn)} to ${fmtV(o.mx)}`],['Output ÷ input',gn?(gn*100).toFixed(1)+'%':'—'],['Gain in dB',gn?(20*Math.log10(gn)).toFixed(1)+' dB':'—'],['Phase (sine)',ph]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')+
+ (clipped?`<div style="grid-column:1/-1;color:var(--bad)">Part of the output is outside 0 to 5 V, which the ADALM1000 cannot measure, so it is cut off. For a high-pass stage, tie R1 to the 2.5 V pin instead of ground.</div>`:'')+
+ (!ad&&!e.gen.on?`<div style="grid-column:1/-1">The signal generator is off. Press <b>Run signal generator</b>.</div>`:'')+(ad&&!e.gen.on?`<div style="grid-column:1/-1">Channel A is stopped. Press <b>Play</b>.</div>`:'');
+ return{i,o,gn};
+}
+function recordRow(k,idx){const e=ex(k),r=e.rows[idx];e.gen.f=r.f;if(!e.gen.on)e.gen.on=true;sig=makeSignals(k);
+ const K=KITS[S.kit],o=measure(sig,K.meas[0],r.f);const rd=paintRead(k);
+ r.in=`${rd.i.mn.toFixed(2)} – ${rd.i.mx.toFixed(2)} V`;r.out=`${o.mn.toFixed(2)} – ${o.mx.toFixed(2)} V`;r.g=rd.gn;r.ipp=rd.i.pp;r.opp=o.pp;paintGen(k)}
+function paintObs(k){
+ const e=ex(k),E=EXP[k],t=$('#obs');if(!t)return;
+ t.innerHTML=`<thead><tr><th>Frequency</th><th>Input swing</th><th>Output swing</th><th class="n">Gain</th><th class="n">Expected</th><th>What you noticed</th><th></th></tr></thead><tbody>${e.rows.map((r,i)=>`<tr><td class="n">${fmtF(r.f)}</td><td style="white-space:nowrap">${r.in||''}</td><td style="white-space:nowrap">${r.out||''}</td><td class="n">${r.g!=null?(r.g*100).toFixed(0)+'%':''}</td><td class="n">${(E.ideal(r.f,e.parts)[0]*100).toFixed(0)+'%'}</td><td><input aria-label="Notes" data-note="${i}" value="${esc(r.note||'')}" style="min-height:36px;width:100%;min-width:6em;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--pan)"></td><td><button data-m="${i}" style="min-height:36px">Measure</button></td></tr>`).join('')}</tbody>`;
+ t.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{recordRow(k,+b.dataset.m);paintObs(k);drawBode(k);save()});
+ t.querySelectorAll('[data-note]').forEach(x=>x.oninput=()=>{e.rows[+x.dataset.note].note=x.value;save()});
+}
+function drawBode(k){
+ const box=$('#bode');if(!box||!sig)return;const s=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!W)return;
+ const e=ex(k),E=EXP[k],net=sig.net,m={l:44,r:12,t:14,b:30},iw=W-m.l-m.r,ih=H-m.t-m.b;
+ const X=f=>m.l+Math.log10(f/10)/4*iw,Y=db=>m.t+(3-Math.max(-40,Math.min(3,db)))/43*ih;
+ let h='';[3,0,-3,-10,-20,-30,-40].forEach(d=>{h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(d)}" y2="${Y(d)}" stroke="var(--line)" ${d===-3?'stroke-dasharray="4 4"':''}/><text x="${m.l-6}" y="${Y(d)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${d}</text>`});
+ [10,100,1e3,1e4,1e5].forEach((f,i)=>{if(W<520&&i%2)return;h+=`<line x1="${X(f)}" x2="${X(f)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)"/><text x="${X(f)}" y="${H-10}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmtF(f).replace('.00','')}</text>`});
+ h+=`<text x="${m.l+4}" y="${Y(-3)-5}" font-size="12" fill="var(--mute)">−3 dB</text>`;
+ const pts=[];for(let i=0;i<=120;i++){const f=10*10**(i/30);pts.push([f,20*Math.log10(Math.max(1e-6,E.ideal(f,e.parts)[0]))])}
+ h+=`<path d="${pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+ let lab='Dashed: ideal formula. Build the circuit to see the real curve.';
+ if(!net.iss.length){const sp=[];for(let i=0;i<=120;i++){const f=10*10**(i/30);sp.push([f,20*Math.log10(Math.max(1e-6,cabs(gainAt(net,f))))])}
+  h+=`<path d="${sp.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="var(--ex)" stroke-width="3"/>`;lab='Bright line: your circuit · dashed: ideal formula'}
+ e.rows.forEach(r=>{if(r.g>0)h+=`<circle cx="${X(r.f)}" cy="${Y(20*Math.log10(r.g))}" r="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="2"/>`});
+ h+=`<line x1="${X(e.gen.f)}" x2="${X(e.gen.f)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--acc)" stroke-width="2"/>`;
+ h+=`<text x="${W-m.r}" y="${H-m.b-8}" text-anchor="end" font-size="12" fill="var(--ink)" paint-order="stroke" stroke="var(--pan)" stroke-width="4">${lab}</text>`;
+ s.innerHTML=h;
+}
+
+/* ---------- graph it ---------- */
+const REAL={
+ lpf:{f:[100,200,300,400,500,1000,1500,2000,2500,3000],v:[2.493,2.488,2.485,2.478,2.471,2.414,2.323,2.22,2.119,1.987]},
+ hpf:{f:[100,500,1000,1500,2000,2500,3000],v:[0.134,0.617,1.122,1.491,1.804,2.023,2.197]}};
+function fitFc(k,D,vin){let best=null;for(let i=0;i<=600;i++){const fc=50*10**(i/150),p={R1:1,R2:0,C1:1/(2*Math.PI*fc)};let s=0;D.f.forEach((f,j)=>{s+=(EXP[k].ideal(f,p)[0]*vin-D.v[j])**2});if(!best||s<best.s)best={fc,s}}return best.fc}
+function sheetTSV(k){const e=ex(k);return['Frequency (Hz)\tInput Vpp (V)\tOutput Vpp (V)\tGain (Vout/Vin)\t-3 dB line',...e.rows.filter(r=>r.g!=null).map(r=>[r.f,(r.ipp??0).toFixed(3),(r.opp??0).toFixed(3),r.g.toFixed(3),0.707].join('\t'))].join('\n')}
+function realTSV(k){const D=REAL[k],vin=S.vin||2.5;return['Frequency (Hz)\tPeak to Peak Voltage (V)\tGain (Vout/Vin)\t-3 dB line',...D.f.map((f,i)=>[f,D.v[i],(D.v[i]/vin).toFixed(3),0.707].join('\t'))].join('\n')}
+function copyTxt(t,el){navigator.clipboard.writeText(t).then(()=>el.textContent='Copied. In Google Sheets, click cell A1 and paste.',()=>el.textContent='Copy was blocked. Select the table and copy it by hand.')}
+function viewGraph(k,el){
+ const e=ex(k),E=EXP[k],D=REAL[k],vin=S.vin||2.5,fcP=fcOf(k==='bpf'?e.parts.R1:e.parts.R1+e.parts.R2,e.parts.C1),mine=e.rows.filter(r=>r.g!=null);
+ const fit=D?fitFc(k,D,vin):0;
+ el.innerHTML=`<div class="grid2" style="align-items:start"><div><h2>Turn your readings into a graph</h2>
+ <p>A graph of <b>gain against frequency</b> shows the filter at a glance. Gain is output ÷ input (V<sub>out</sub>/V<sub>in</sub>). The <b>cut-off</b> is where the curve crosses <b>0.707</b>, the −3 dB line.</p>
+ <h3>In Google Sheets</h3><ol class="proc">
+ <li>Open a new sheet: <a href="https://sheets.new">sheets.new</a>.</li>
+ <li>Press <b>Copy for Sheets</b> on this page, click cell <b>A1</b> and paste (Ctrl+V). Your columns appear.</li>
+ <li>Typing your own readings instead? Put frequency in column A and output Vpp in B. In C2 type <b>=B2/2.5</b> (use your input swing instead of 2.5), press Enter, then drag the small square at the corner of C2 down the column. That is the gain.</li>
+ <li>In D2 type <b>0.707</b> and drag it down too. This draws the −3 dB line.</li>
+ <li>Select the frequency column, hold Ctrl and select the gain and 0.707 columns. Then choose <b>Insert → Chart</b>.</li>
+ <li>In the chart editor under <b>Setup</b>, pick <b>Line chart</b> and make sure <b>Treat labels as text</b> is <b>not</b> ticked. If it is ticked, 100, 500, 1000… are spaced evenly and the curve bends. A <b>Scatter chart</b> also works.</li>
+ <li>Under <b>Customize → Chart &amp; axis titles</b>, add a title, “Frequency (Hz)” for the horizontal axis and “Gain (Vout/Vin)” for the vertical axis.</li>
+ <li>Optional: <b>Customize → Horizontal axis → Log scale</b> gives the textbook shape.</li>
+ <li>Read off the frequency where your curve crosses 0.707. That is your measured cut-off. Compare it with the ${fmtF(fcP)} your parts predict.</li></ol></div>
+ <div>${D?`<div class="pan"><h3>Real readings from an ESTC lab session</h3>
+ <p class="small">${k==='lpf'?'Low-pass':'High-pass'} filter built with two 1 kΩ resistors in series and a 0.1 µF capacitor. Input swing taken as <input type="number" id="vin" value="${vin}" step="0.1" min="0.1" style="width:5.5em;min-height:36px" aria-label="Input swing in volts"> V peak-to-peak.</p>
+ <div class="seg" role="group" aria-label="Horizontal axis"><button data-gm="true" class="${(S.gmode||'true')==='true'?'on':''}">True frequency spacing</button><button data-gm="even" class="${S.gmode==='even'?'on':''}">Evenly spaced (wrong)</button></div>
+ <div class="fig" id="realfig" style="margin-top:10px"><svg></svg></div>
+ <p class="small" style="margin:6px 0 0"><i class="dotk" style="background:var(--ex)"></i>Measured · <span style="color:var(--mute)">dashed:</span> theory for your parts (${fmtF(fcP)}) · <span style="color:var(--orng)">orange:</span> best fit (${fmtF(fit)})</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button id="cpreal">Copy for Sheets</button></div><div class="small" id="cprmsg"></div>
+ <details style="margin-top:8px"><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th class="n">Frequency</th><th class="n">Output Vpp</th><th class="n">Gain</th><th class="n">Theory (${fmtF(fcP)})</th></tr></thead><tbody>${D.f.map((f,i)=>`<tr><td class="n">${fmtF(f)}</td><td class="n">${D.v[i].toFixed(3)} V</td><td class="n">${(D.v[i]/vin).toFixed(3)}</td><td class="n">${E.ideal(f,e.parts)[0].toFixed(3)}</td></tr>`).join('')}</tbody></table></div></details></div>`
+ :`<div class="pan"><h3>No sample readings yet</h3><p>Measure the band-pass on the bench (step 3), then copy your table into Sheets. Its graph should rise, flatten across the pass-band and fall again.</p></div>`}</div></div>
+ ${D?`<section class="sec grid2"><div class="tile ty"><h2>Why real readings differ from theory</h2>
+ <p>These readings fit a cut-off of about <b>${fmtF(fit)}</b>, while 2 kΩ (two 1 kΩ in series) and 0.1 µF predict <b>${fmtF(fcP)}</b>. Gaps like this are normal, and explaining them is part of the experiment:</p>
+ <ul><li><b>Tolerance:</b> resistors are often ±5% and ceramic capacitors ±10–20%, so the real RC can be well off its label.</li>
+ <li><b>Wiring:</b> two 1 kΩ in series make 2 kΩ (cut-off ≈ 796 Hz), but two in parallel make 500 Ω (≈ 3.2 kHz). One leg in the wrong strip changes the circuit.</li>
+ <li><b>Input swing:</b> if the input was not exactly ${vin} V peak-to-peak at every frequency, every gain is off. Measure the input as well as the output.</li>
+ <li><b>The instruments:</b> the generator output and the scope input are not perfect, especially at higher frequencies.</li></ul></div>
+ <div class="tile tp"><h2>Use the graph in your viva</h2><ul>
+ <li>Which way does the curve go? ${k==='lpf'?'Down with frequency, so it is a low-pass.':'Up with frequency, so it is a high-pass.'}</li>
+ <li>Where does it cross 0.707? That is the measured cut-off.</li>
+ <li>Why does the “evenly spaced” chart look different? A line chart that treats frequencies as labels spaces them evenly, so the curve shape is wrong. Always check the horizontal axis.</li>
+ <li>What would you change to move the cut-off to exactly 1 kHz? (Hint: f<sub>c</sub> = 1/(2πRC), so a smaller R or C raises the cut-off. With your parts, using just one 1 kΩ gives about 1.59 kHz.)</li></ul></div></section>`:''}
+ <section class="sec"><h2>Your bench readings</h2>${mine.length?`<div class="scroll" style="max-width:640px"><table><thead><tr><th class="n">Frequency</th><th class="n">Input Vpp</th><th class="n">Output Vpp</th><th class="n">Gain</th></tr></thead><tbody>${mine.map(r=>`<tr><td class="n">${fmtF(r.f)}</td><td class="n">${(r.ipp??0).toFixed(3)} V</td><td class="n">${(r.opp??0).toFixed(3)} V</td><td class="n">${r.g.toFixed(3)}</td></tr>`).join('')}</tbody></table></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="pri" id="cpmine">Copy my readings for Sheets</button></div><div class="small" id="cpmmsg"></div>`:
+ `<p>You have not recorded any readings yet. Go to <b>3. Build and measure</b>, build the circuit and press <b>Measure</b> on each row.</p>`}</section>`;
+ if($('#cpmine'))$('#cpmine').onclick=()=>copyTxt(sheetTSV(k),$('#cpmmsg'));
+ if(D){$('#cpreal').onclick=()=>copyTxt(realTSV(k),$('#cprmsg'));
+  $('#vin').onchange=ev=>{S.vin=Math.max(0.1,+ev.target.value||2.5);render()};
+  el.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{S.gmode=b.dataset.gm;render()});
+  const ro2=new ResizeObserver(()=>drawReal(k));ro2.observe($('#realfig'))}
+}
+function drawReal(k){const box=$('#realfig');if(!box)return;const s=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!W)return;
+ const D=REAL[k],e=ex(k),E=EXP[k],vin=S.vin||2.5,ev=S.gmode==='even',fit=fitFc(k,D,vin),fp={R1:1,R2:0,C1:1/(2*Math.PI*fit)};
+ const m={l:44,r:14,t:14,b:40},iw=W-m.l-m.r,ih=H-m.t-m.b,n=D.f.length,fmax=Math.max(...D.f);
+ const X=ev?(f=>m.l+(D.f.indexOf(f)+.5)/n*iw):(f=>m.l+f/fmax*iw),Y=g=>m.t+(1.1-Math.min(1.1,g))/1.1*ih;
+ let h='';[0,.2,.4,.6,.8,1].forEach(g=>{h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(g)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${g.toFixed(1)}</text>`});
+ h+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(.707)}" y2="${Y(.707)}" stroke="var(--ink)" stroke-dasharray="2 4"/><text x="${m.l+6}" y="${Y(.707)+16}" font-size="12" fill="var(--ink)" paint-order="stroke" stroke="var(--pan)" stroke-width="4">0.707 (−3 dB)</text>`;
+ const ticks=ev?D.f:(()=>{const st=niceDiv(fmax/5),a=[];for(let f=0;f<=fmax+1e-9;f+=st)a.push(f);return a})();
+ ticks.forEach((f,i)=>{if(ev&&W<520&&i%2)return;h+=`<text x="${X(f)}" y="${H-m.b+18}" text-anchor="middle" font-size="12" fill="var(--mute)">${f}</text>`});
+ h+=`<text x="${m.l+iw/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">Frequency (Hz)${ev?' (spaced as labels)':''}</text>`;
+ const curve=(fn,st,dash,w)=>{const fs=ev?D.f:Array.from({length:121},(_,i)=>Math.max(1,fmax*i/120));return`<path d="${fs.map((f,i)=>(i?'L':'M')+X(f).toFixed(1)+' '+Y(fn(f)).toFixed(1)).join('')}" fill="none" stroke="${st}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:''}/>`};
+ h+=curve(f=>E.ideal(f,e.parts)[0],'var(--mute)','6 5',2)+curve(f=>E.ideal(f,fp)[0],'var(--orng)','',2);
+ h+=`<path d="${D.f.map((f,i)=>(i?'L':'M')+X(f).toFixed(1)+' '+Y(D.v[i]/vin).toFixed(1)).join('')}" fill="none" stroke="var(--ex)" stroke-width="3"/>`;
+ D.f.forEach((f,i)=>{h+=`<circle cx="${X(f)}" cy="${Y(D.v[i]/vin)}" r="5" fill="var(--ex)" stroke="var(--pan)" stroke-width="2"/>`});
+ s.innerHTML=h}
+
+/* ---------- viva ---------- */
+const QS={
+ lpf:[['In an RC low-pass filter, where is the output taken?',['Across the capacitor','Across the resistor','Across the generator','Between input and output pins'],0,'The capacitor’s reactance falls as frequency rises, so the voltage across it shrinks for high frequencies.'],
+  ['Two 1 kΩ resistors in series with a 0.1 µF capacitor give a cut-off of about…',['796 Hz','1.59 kHz','7.96 kHz','79.6 Hz'],0,'R = 1 kΩ + 1 kΩ = 2 kΩ, so fc = 1/(2π × 2000 × 0.1×10⁻⁶) ≈ 796 Hz.'],
+  ['At the cut-off frequency the output amplitude is about…',['70.7% of the input (−3 dB)','50% of the input','The same as the input','Zero'],0,'At fc, Xc = R, so the gain is 1/√2 ≈ 0.707.'],
+  ['Why must the kit ground be joined to the breadboard ground?',['So current has a return path and both channels share one reference','To make the capacitor charge faster','It only matters for square waves','To raise the cut-off frequency'],0,'Without a shared reference the measured voltage is meaningless, and the manual warns it looks badly distorted.'],
+  ['If you double the capacitor value, the cut-off frequency…',['Halves','Doubles','Stays the same','Becomes zero'],0,'fc is inversely proportional to C.']],
+ hpf:[['In an RC high-pass filter, where is the output taken?',['Across the resistor','Across the capacitor','Across the generator','At the ground rail'],0,'The capacitor is in the signal path. At high frequency it passes the signal, which then appears across R.'],
+  ['At very low frequencies, a capacitor behaves almost like…',['An open circuit','A short circuit','A resistor of 1 Ω','A battery'],0,'Xc = 1/(2πfC) becomes very large as f approaches 0.'],
+  ['What happens to the 2.5 V DC offset of the input?',['It is blocked, so the output centres on 0 V (or on the bias you give R)','It doubles','It passes unchanged','It becomes a square wave'],0,'DC is 0 Hz, which a high-pass filter blocks completely.'],
+  ['At 10 times the cut-off frequency, the gain of a high-pass filter is about…',['99.5%','10%','70.7%','50%'],0,'10/√(1+100) ≈ 0.995.'],
+  ['At the cut-off frequency, the high-pass output…',['Leads the input by 45°','Lags the input by 45°','Is in phase with the input','Is 180° out of phase'],0,'The phase of jx/(1+jx) at x = 1 is +45°.']],
+ bpf:[['A simple passive band-pass filter can be made by…',['Following a high-pass stage with a low-pass stage','Putting two resistors in series','Using one capacitor only','Removing the ground connection'],0,'Each stage removes one end of the spectrum.'],
+  ['The bandwidth of a band-pass filter is…',['fH − fL','fH + fL','fH × fL','√(fH × fL)'],0,'Bandwidth is the width of the pass-band.'],
+  ['Why choose R2 at least 10 times larger than R1?',['So stage 2 does not load stage 1 and shift its cut-off','To make the filter cheaper','To increase the gain above 1','It has no effect'],0,'A small R2 draws current from stage 1 and changes its behaviour.'],
+  ['The centre frequency of the pass-band is approximately…',['√(fL × fH)','(fL + fH) / 2','fH − fL','fL / fH'],0,'On a log scale the centre is the geometric mean.'],
+  ['What happens if fL ends up higher than fH?',['Almost no frequency gets through','Everything passes','It becomes an amplifier','The cut-offs swap automatically'],0,'There is no overlap between the two pass regions.']]
+};
+const POS={lpf:[2,0,3,1,2],hpf:[1,3,0,2,1],bpf:[3,1,2,0,3]};
+Object.keys(QS).forEach(k=>{QS[k]=QS[k].map((q,i)=>{const[t,o,c,x]=q,r=o.filter((_,j)=>j!==c),pz=POS[k][i]%o.length;return[t,[...r.slice(0,pz),o[c],...r.slice(pz)],pz,x]})});
+function viewViva(k,el){
+ const ans=S.quiz[k]||(S.quiz[k]={}),qs=QS[k];
+ const score=Object.entries(ans).filter(([i,a])=>qs[i][2]===a).length;
+ el.innerHTML=`<div class="grid2" style="align-items:start"><div><h2>Check your understanding</h2><p>These are the kind of questions you may be asked in the viva. Tap an answer to see the explanation.</p>
+ <p class="big">${score} / ${qs.length}</p><button id="qreset">Try again</button></div>
+ <div>${qs.map(([q,opts,c,ex],i)=>`<div class="q"><h3>${i+1}. ${q}</h3>${opts.map((o,j)=>`<button data-q="${i}" data-a="${j}" class="${ans[i]!=null?(j===c?'right':j===ans[i]?'wrong':''):''}">${o}</button>`).join('')}${ans[i]!=null?`<p class="small">${ans[i]===c?'Correct. ':'Not quite. '}${ex}</p>`:''}</div>`).join('')}</div></div>`;
+ el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{if(ans[b.dataset.q]!=null)return;ans[b.dataset.q]=+b.dataset.a;render()});
+ $('#qreset').onclick=()=>{S.quiz[k]={};render()};
+}
+
+/* ---------- boot ---------- */
+document.querySelectorAll('.kitsw button').forEach(b=>b.onclick=()=>{if(S.kit===b.dataset.kit)return;const old=S.kit;S.kit=b.dataset.kit;
+ Object.values(S.ex).forEach(e=>{e.items=e.items.map(i=>{const m=x=>x.startsWith('p:')?(PINMAP[x.slice(2)]?'p:'+PINMAP[x.slice(2)]:null):x;const a=m(i.a),b2=m(i.b);return a&&b2?{...i,a,b:b2}:null}).filter(Boolean);e.hist=[];
+  if(S.kit==='adalm'){e.gen.off=Math.max(0,Math.min(5,e.gen.off));e.gen.amp=Math.min(e.gen.amp,e.gen.off,5-e.gen.off)}else e.gen.off=Math.max(-2.5,Math.min(2.5,e.gen.off))});render()});
+window.addEventListener('hashchange',setRoute);
+setRoute();
+}
+</script>
+</body>
+</html>
